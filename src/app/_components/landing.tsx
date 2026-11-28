@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import Link from "next/link";
 
 import { ANNOUNCEMENTS } from "~/app/_components/announcements";
 import { LandingBoard } from "~/app/_components/landing-board";
@@ -33,7 +34,9 @@ const pill = "inline-flex h-12 items-center justify-center gap-2 rounded-full px
 const redPill = `${pill} bg-[#d62a42] text-white shadow-[0_6px_16px_-6px_#d62a42cc] hover:bg-[#c0223a]`;
 const whitePill = `${pill} bg-white text-[#17171d] shadow-[0_1px_2px_#17171d26,0_0_1px_#17171d40] hover:shadow-[0_6px_14px_-4px_#17171d33,0_0_1px_#17171d40]`;
 
-function SignIn({ className, children }: { className: string; children: React.ReactNode }) {
+// Signed-in visitors (on /about) get a plain link back to their boards instead.
+function SignIn({ className, children, signedIn }: { className: string; children: React.ReactNode; signedIn: boolean }) {
+  if (signedIn) return <Link href="/" className={className}>{children}</Link>;
   return (
     <form
       action={async () => {
@@ -83,7 +86,7 @@ const FAQ: [string, React.ReactNode][] = [
   ["Is there AI in it?", "Only if you bring it. Hackban doesn't add AI to your boards, but you can connect Claude, Cursor or another MCP app and let it work with your cards, with exactly your permissions. Nothing can be deleted over MCP."],
 ];
 
-export function Landing() {
+export function Landing({ signedIn = false }: { signedIn?: boolean }) {
   // shortcut: hides entries about the paused Roadmap view by keyword; drop the filter once it's back.
   const latest = ANNOUNCEMENTS.filter((a) => !/roadmap/i.test(a.title + a.body)).slice(0, 5);
   const first = ANNOUNCEMENTS.at(-1)!.date;
@@ -105,7 +108,7 @@ export function Landing() {
         <a href={REPO} className="ml-auto grid h-10 w-10 place-items-center rounded-full text-[#3c4858] hover:bg-white hover:text-[#17171d]" aria-label="Hackban on GitHub">
           <GitHubIcon size={20} />
         </a>
-        <SignIn className="inline-flex h-10 items-center rounded-full bg-[#17171d] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#3c4858] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#338eda]">Log in</SignIn>
+        <SignIn className="inline-flex h-10 items-center rounded-full bg-[#17171d] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#3c4858] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#338eda]" signedIn={signedIn}>{signedIn ? "Your boards" : "Log in"}</SignIn>
       </header>
 
       <main id="top">
@@ -121,7 +124,7 @@ export function Landing() {
             </p>
             <div className="flex flex-col items-start gap-3">
               <div className="flex flex-wrap gap-3">
-                <SignIn className={redPill}>Continue with Hack Club</SignIn>
+                <SignIn className={redPill} signedIn={signedIn}>{signedIn ? "Open your boards" : "Continue with Hack Club"}</SignIn>
                 <a href={REPO} className={whitePill}>
                   <GitHubIcon /> View the source
                 </a>
@@ -354,7 +357,7 @@ export function Landing() {
             Make a board. <span className="text-[#ec3750]">It&apos;s on us.</span>
           </h2>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <SignIn className={redPill}>Continue with Hack Club</SignIn>
+            <SignIn className={redPill} signedIn={signedIn}>{signedIn ? "Open your boards" : "Continue with Hack Club"}</SignIn>
             <a href={REPO} className={whitePill}>
               <GitHubIcon /> Host your own
             </a>
@@ -368,7 +371,7 @@ export function Landing() {
             <Logo /> Made by <a href="https://hackclub.com" className="font-semibold text-[#17171d] hover:underline">Hack Club</a>
           </span>
           <a href={REPO} className="hover:text-[#17171d]">GitHub</a>
-          <a href="/login" className="hover:text-[#17171d]">Log in</a>
+          <Link href={signedIn ? "/" : "/login"} className="hover:text-[#17171d]">{signedIn ? "Your boards" : "Log in"}</Link>
         </div>
       </footer>
     </div>
