@@ -43,8 +43,8 @@ function describe(a: Act, onCard: boolean) {
     case "changeRecurrence": return d.recurrence ? <>set {card} to repeat {s(d.recurrence) === "weekdays" ? "every weekday" : s(d.recurrence)}</> : <>stopped {card} repeating</>;
     case "completeDue": return <>marked the due date on {card} complete</>;
     case "incompleteDue": return <>marked the due date on {card} incomplete</>;
-    case "addMemberToCard": return <>joined {card}</>;
-    case "removeMemberFromCard": return <>left {card}</>;
+    case "addMemberToCard": return d.name ? <>added {s(d.name)} to {card}</> : <>joined {card}</>;
+    case "removeMemberFromCard": return d.name ? <>removed {s(d.name)} from {card}</> : <>left {card}</>;
     case "addChecklist": return <>added {s(d.name)} to {card}</>;
     case "removeChecklist": return <>removed {s(d.name)} from {card}</>;
     case "completeCheckItem": return <>completed {s(d.name)} on {card}</>;

@@ -288,12 +288,17 @@ export const cardRouter = createTRPCRouter({
       } else {
         await ctx.db.cardMember.deleteMany({ where: { cardId: input.id, userId: input.userId } });
       }
+      // Name only when acting on someone else, so the feed can say "added X" vs "joined".
+      const target =
+        input.userId === ctx.session.user.id
+          ? null
+          : await ctx.db.user.findUnique({ where: { id: input.userId }, select: { name: true } });
       logActivity(ctx.db, {
         boardId,
         cardId: input.id,
         actorId: ctx.session.user.id,
         type: input.on ? "addMemberToCard" : "removeMemberFromCard",
-        data: { userId: input.userId },
+        data: { userId: input.userId, name: target ? (target.name ?? "someone") : undefined },
         origin: ctx.clientId,
       });
     }),
