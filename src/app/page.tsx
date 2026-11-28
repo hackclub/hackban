@@ -1,9 +1,11 @@
 import { Header } from "~/app/_components/header";
 import { Home } from "~/app/_components/home";
-import { requireUser } from "~/server/auth/require";
+import { Landing } from "~/app/_components/landing";
+import { auth } from "~/server/auth";
 
 export default async function HomePage() {
-  const user = await requireUser("/");
+  const user = (await auth())?.user;
+  if (!user) return <Landing />;
   return (
     <div className="flex min-h-full flex-col">
       <Header user={user} />

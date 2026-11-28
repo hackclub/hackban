@@ -9,7 +9,7 @@ import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
   title: "Hackban",
-  description: "Boards for Hack Club",
+  description: "Free, open-source kanban boards from Hack Club: drag-and-drop boards, table view, live updates and more.",
   applicationName: "Hackban",
   appleWebApp: { capable: true, title: "Hackban", statusBarStyle: "default" },
 };
