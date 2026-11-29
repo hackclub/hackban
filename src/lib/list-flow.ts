@@ -48,4 +48,6 @@ export function planMove(
   return { add, remove, complete: to.doneOnEnter && !card.dueComplete };
 }
 
-export const isNoop = (p: ReturnType<typeof planMove>) => !p.add.length && !p.remove.length && !p.complete;
+export type MovePlan = ReturnType<typeof planMove>;
+
+export const isNoop = (p: MovePlan) => !p.add.length && !p.remove.length && !p.complete;

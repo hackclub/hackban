@@ -399,11 +399,7 @@ export function BoardView({
     }
     utils.board.get.setData(
       { id: boardId },
-      (b) =>
-        b &&
-        (origList && origList !== listId
-          ? withFlow(applyLayout(b, layout), [cardId], origList, listId)
-          : applyLayout(b, layout)),
+      (b) => b && (plan ? withFlow(applyLayout(b, layout), cardId, plan) : applyLayout(b, layout)),
     );
     moveCard.mutate({
       id: cardId,

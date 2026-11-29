@@ -156,12 +156,13 @@ export const listRouter = createTRPCRouter({
         const ids = cards.map((c) => c.id);
         await ctx.db.cardLabel.deleteMany({ where: { cardId: { in: ids } } });
         await ctx.db.cardBlock.deleteMany({ where: { OR: [{ blockerId: { in: ids } }, { blockedId: { in: ids } }] } });
-        touch(toBoard, undefined, ctx.clientId);
       }
       // List flow, once the cards are in place (labels they had on the old board are gone).
       if (flow) {
         for (const c of cards) await applyFlow(ctx.db, toBoard === boardId ? c : { ...c, labels: [] }, flow);
       }
+      // After the flow, so the destination board refetches the finished cards.
+      if (toBoard !== boardId && cards.length) touch(toBoard, undefined, ctx.clientId);
       logActivity(ctx.db, { boardId, actorId: ctx.session.user.id, type: "moveAllCards", data: { count: cards.length }, origin: ctx.clientId });
     }),
 

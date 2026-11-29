@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import { sortCardLabels, sortLabels } from "~/lib/labels";
-import { FLOW_ACTIONS, FLOW_TRIGGERS } from "~/lib/list-flow";
+import { FLOW_ACTIONS, FLOW_TRIGGERS, hasFlow } from "~/lib/list-flow";
 import { createCaller } from "~/server/api/root";
 import { RECURRENCES } from "~/server/recurrence";
 import { db } from "~/server/db";
@@ -105,13 +105,12 @@ export function hackbanMcp(user: User, base: string) {
           name: l.name,
           description: l.description || undefined,
           color: l.color ?? undefined,
-          automation:
-            l.doneOnEnter || l.labelRules.length
-              ? {
-                  markDoneOnEnter: l.doneOnEnter || undefined,
-                  labelRules: l.labelRules.length ? l.labelRules : undefined,
-                }
-              : undefined,
+          automation: hasFlow(l)
+            ? {
+                markDoneOnEnter: l.doneOnEnter || undefined,
+                labelRules: l.labelRules.length ? l.labelRules : undefined,
+              }
+            : undefined,
           cards: l.cards.map((c) => ({
             id: c.id,
             title: c.title,
