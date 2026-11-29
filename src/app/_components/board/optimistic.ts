@@ -1,5 +1,6 @@
 "use client";
 
+import { isNoop, planMove, type MovePlan } from "~/lib/list-flow";
 import { api, type RouterOutputs } from "~/trpc/react";
 
 import { type BoardData, type CardData } from "./types";
@@ -76,4 +77,24 @@ export function fieldsPatch(fields: Partial<Pick<CardData, "title" | "start" | "
     front: (c: CardData): CardData => ({ ...c, ...fields }),
     detail: (c: CardDetail): CardDetail => ({ ...c, ...fields }),
   };
+}
+
+/** What list automation does to `cardId` moving from `fromListId` to `toListId`, or null if nothing. */
+export function flowPlan(b: BoardData, cardId: string, fromListId: string, toListId: string): MovePlan | null {
+  const from = b.lists.find((l) => l.id === fromListId);
+  const to = b.lists.find((l) => l.id === toListId);
+  const card = from?.cards.find((c) => c.id === cardId);
+  if (!to || !card) return null;
+  const plan = planMove({ labelIds: card.labels.map((x) => x.labelId), due: card.due, dueComplete: card.dueComplete }, from, to);
+  return isNoop(plan) ? null : plan;
+}
+
+/** The board with a `flowPlan` applied to `cardId`, so its labels and checkmark change the moment it's dropped. */
+export function withFlow(b: BoardData, cardId: string, plan: MovePlan): BoardData {
+  const added = b.labels.filter((l) => plan.add.includes(l.id)).map((label) => ({ cardId, labelId: label.id, label }));
+  const flowCard = (c: CardData): CardData =>
+    c.id === cardId
+      ? { ...c, labels: [...c.labels.filter((x) => !plan.remove.includes(x.labelId)), ...added], dueComplete: c.dueComplete || plan.complete }
+      : c;
+  return { ...b, lists: b.lists.map((l) => (l.cards.some((c) => c.id === cardId) ? { ...l, cards: l.cards.map(flowCard) } : l)) };
 }
