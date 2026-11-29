@@ -12,6 +12,8 @@ import { type inferRouterInputs, type inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
 import SuperJSON from "superjson";
 
+import { noteServerBuild } from "~/app/_components/updates";
+import { BUILD_HEADER } from "~/app/_components/version";
 import { type AppRouter } from "~/server/api/root";
 import { createQueryClient } from "./query-client";
 
@@ -67,6 +69,12 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
           false: httpBatchStreamLink({
             transformer: SuperJSON,
             url: getBaseUrl() + "/api/trpc",
+            // Every response says which build the server runs, so a tab open across a deploy can offer a refresh.
+            fetch: async (input, init) => {
+              const res = await fetch(input, init);
+              noteServerBuild(res.headers.get(BUILD_HEADER));
+              return res;
+            },
             headers: () => {
               const headers = new Headers();
               headers.set("x-trpc-source", "nextjs-react");

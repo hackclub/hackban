@@ -1,6 +1,7 @@
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { type NextRequest } from "next/server";
 
+import { BUILD_HEADER } from "~/app/_components/version";
 import { env } from "~/env";
 import { appRouter } from "~/server/api/root";
 import { createTRPCContext } from "~/server/api/trpc";
@@ -21,6 +22,8 @@ const handler = (req: NextRequest) =>
     req,
     router: appRouter,
     createContext: () => createContext(req),
+    // Lets open tabs notice they're running an older build than the server (see _components/updates.tsx).
+    responseMeta: () => ({ headers: process.env.BUILD_TIME ? { [BUILD_HEADER]: process.env.BUILD_TIME } : {} }),
     onError:
       env.NODE_ENV === "development"
         ? ({ path, error }) => {

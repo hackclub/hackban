@@ -5,6 +5,7 @@ import { Inter } from "next/font/google";
 
 import { ServiceWorker } from "~/app/_components/pwa";
 import { themeScript } from "~/app/_components/theme";
+import { UpdatePrompt } from "~/app/_components/updates";
 import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <TRPCReactProvider>{children}</TRPCReactProvider>
         <ServiceWorker />
+        <UpdatePrompt />
       </body>
     </html>
   );
