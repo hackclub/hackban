@@ -340,29 +340,31 @@ body {
 /* ---------- Landing page (signed-out /) ---------- */
 .lp ::selection { background: #ec375040; color: #17171d; }
 .lp :focus-visible { outline-color: #338eda; }
-.lp-field {
-  background:
-    radial-gradient(60% 80% at 10% 0%, #ff8c37 0%, transparent 60%),
-    radial-gradient(60% 90% at 95% 10%, #a633d6 0%, transparent 65%),
-    #ec3750;
-}
-.lp-nudge { animation: lp-nudge 4.8s cubic-bezier(0.16, 1, 0.3, 1) 1.2s infinite; }
-@keyframes lp-nudge {
-  0%, 82%, 100% { transform: none; }
-  86% { transform: translateX(6px) rotate(1.5deg); }
-  91% { transform: translateX(-2px) rotate(-0.5deg); }
-}
 .lp-pulse { animation: lp-pulse 1.8s ease-out infinite; }
 @keyframes lp-pulse {
   0% { box-shadow: 0 0 0 0 #33d6a6aa; }
   100% { box-shadow: 0 0 0 7px #33d6a600; }
 }
-.lp-toast { animation: lp-toast 5s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-@keyframes lp-toast {
-  0%, 8% { opacity: 0; transform: translateY(8px) scale(0.96); filter: blur(4px); }
-  16%, 80% { opacity: 1; transform: none; filter: none; }
-  92%, 100% { opacity: 0; transform: translateY(-4px); filter: blur(2px); }
+/* The demo board follows the visitor's theme like a real board does. */
+.lp-demo { color-scheme: light; }
+:root[data-theme="dark"] .lp-demo { color-scheme: dark; }
+.lp-flash { animation: lp-flash 1.4s ease-out; }
+@keyframes lp-flash {
+  0%, 60% { box-shadow: 0 0 0 2px #a633d6, 0 0 16px #a633d680; }
+  100% { box-shadow: var(--shadow-card); }
+}
+.lp-wiggle:hover { animation: lp-wiggle 0.5s ease-in-out; }
+@keyframes lp-wiggle {
+  25% { transform: rotate(-8deg) scale(1.1); }
+  75% { transform: rotate(8deg) scale(1.1); }
+}
+.lp-typing span { animation: lp-typing 1s ease-in-out infinite; }
+.lp-typing span:nth-child(2) { animation-delay: 0.15s; }
+.lp-typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes lp-typing {
+  0%, 60%, 100% { transform: none; opacity: 0.4; }
+  30% { transform: translateY(-3px); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-nudge, .lp-pulse, .lp-toast { animation: none; }
+  .lp-pulse, .lp-flash, .lp-wiggle:hover, .lp-typing span { animation: none; }
 }

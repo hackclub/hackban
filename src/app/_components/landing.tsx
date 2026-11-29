@@ -2,7 +2,8 @@ import localFont from "next/font/local";
 import Link from "next/link";
 
 import { ANNOUNCEMENTS } from "~/app/_components/announcements";
-import { LandingBoard } from "~/app/_components/landing-board";
+import { DemoBoard } from "~/app/_components/landing-demo/board";
+import { BlockedToy, ChatToy, CopyButton, ImportToy, KeyCaps, LiveToy, LogoToy, PriceSticker } from "~/app/_components/landing-demo/bits";
 import { Icon, Logo } from "~/app/_components/ui";
 import { signIn } from "~/server/auth";
 
@@ -97,7 +98,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
       {/* Nav */}
       <header className="mx-auto flex max-w-[1200px] items-center gap-3 px-5 py-5 sm:px-8">
         <a href="#top" className="flex items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-[#338eda]">
-          <Logo />
+          <LogoToy />
           <span className={`${display} text-[22px] tracking-[-0.02em]`}>Hackban</span>
         </a>
         <nav className="ml-6 hidden gap-6 text-[15px] font-medium text-[#3c4858] md:flex">
@@ -123,11 +124,12 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
               know, plus table view, blocked and repeating cards, live updates and an AI connector. No upgrade prompts, ever.
             </p>
             <div className="flex flex-col items-start gap-3">
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <SignIn className={redPill} signedIn={signedIn}>{signedIn ? "Open your boards" : "Continue with Hack Club"}</SignIn>
                 <a href={REPO} className={whitePill}>
                   <GitHubIcon /> View the source
                 </a>
+                <PriceSticker />
               </div>
               <p className="text-sm text-[#3c4858]">Free for Hack Clubbers. Everyone else can host their own.</p>
             </div>
@@ -135,11 +137,11 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
         </section>
 
         <section aria-label="Try the board" className="relative mx-auto mt-10 max-w-[1280px] px-3 sm:mt-14 sm:px-6">
-          <div className="lp-field rounded-[28px] px-4 py-6 sm:p-10 lg:p-14">
-            <div className="mx-auto max-w-[1040px]">
-              <LandingBoard />
-            </div>
-          </div>
+          <p className="mb-4 flex items-center gap-2 px-1 text-sm font-medium text-[#3c4858]">
+            <span className="lp-pulse h-2 w-2 rounded-full bg-[#33d6a6]" />
+            This is the real board, minus the server. Drag, click, right-click, type. Your changes stay in this tab.
+          </p>
+          <DemoBoard />
         </section>
 
         {/* Why */}
@@ -195,25 +197,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
               title="Your keyboard knows the way."
               body="Hover a card and press e to quick-edit it, d to mark it done, 1 through 0 to toggle labels. Press / to search everything and q to see only your cards."
             >
-              <div className="flex flex-wrap items-end justify-center gap-3 p-8 sm:p-12">
-                {[
-                  ["e", "Quick edit", "#338eda"],
-                  ["d", "Done", "#33d6a6"],
-                  ["/", "Search", "#ff8c37"],
-                  ["q", "My cards", "#a633d6"],
-                  ["1–0", "Labels", "#ec3750"],
-                ].map(([k, label, color], i) => (
-                  <div key={k} className="flex flex-col items-center gap-2" style={{ transform: `translateY(${[0, -10, 4, -6, 2][i]}px)` }}>
-                    <kbd
-                      className="grid h-16 min-w-16 place-items-center rounded-[14px] bg-white px-4 font-[family-name:var(--font-phantom)] text-2xl font-bold text-[#17171d]"
-                      style={{ boxShadow: `0 4px 0 ${color}, 0 6px 14px -4px #17171d40, 0 0 0 1px #17171d1a` }}
-                    >
-                      {k}
-                    </kbd>
-                    <span className="text-xs font-semibold text-[#3c4858]">{label}</span>
-                  </div>
-                ))}
-              </div>
+              <KeyCaps />
             </Feature>
 
             <Feature
@@ -222,12 +206,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
               title="Cards that know what's in the way."
               body="Mark a card as blocked by another and both get a badge until the blocker is done. Set a card to repeat on a schedule and it comes back on its own, with a little confetti each time you finish it."
             >
-              <div className="relative mx-auto flex max-w-[22rem] flex-col gap-3 p-8 sm:p-12">
-                <MiniCard title="Order the swag" badge={<Badge bg="#f1c40f" fg="#17171d" icon="blocked">Blocking</Badge>} />
-                <div className="ml-6 h-5 w-px border-l-2 border-dashed border-[#17171d33]" aria-hidden />
-                <MiniCard title="Hand out the swag" badge={<Badge bg="#ec3750" fg="#fff" icon="blocked">Blocked</Badge>} />
-                <MiniCard className="mt-4 rotate-[-2deg]" title="Water the plants" badge={<Badge bg="#338eda1f" fg="#1d5f99" icon="repeat">Every Friday</Badge>} />
-              </div>
+              <BlockedToy />
             </Feature>
 
             <Feature
@@ -235,15 +214,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
               title="Let your AI move the cards."
               body="Hackban has a built-in MCP server, so Claude, Cursor and other AI apps can search, create, move and comment on cards, with exactly the access you have. Nothing gets deleted over MCP."
             >
-              <div className="mx-auto flex max-w-[26rem] flex-col gap-3 p-8 text-[15px] leading-snug sm:p-12">
-                <p className="max-w-[85%] self-end rounded-[20px] rounded-br-[6px] bg-[#1f6fb2] px-4 py-3 text-white shadow-[0_6px_14px_-6px_#1f6fb2]">
-                  Move everything due this week on Club Fair into Doing and assign me.
-                </p>
-                <p className="max-w-[85%] rounded-[20px] rounded-bl-[6px] bg-white px-4 py-3 text-[#17171d] shadow-[0_1px_2px_#17171d26,0_0_1px_#17171d40]">
-                  Done. I moved 4 cards into Doing and added you to each one.
-                </p>
-                <span className="self-center text-xs text-[#3c4858]">Example conversation</span>
-              </div>
+              <ChatToy />
             </Feature>
 
             <Feature
@@ -252,13 +223,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
               title="Everyone's on the same page. Live."
               body="Move a card and it moves for everyone looking at the board, no refresh. Edits show up the instant you make them, and the whole thing installs as an app from your browser."
             >
-              <div className="relative mx-auto max-w-[22rem] p-8 sm:p-12">
-                <MiniCard title="Pick a hackathon theme" badge={<Badge bg="#33d6a626" fg="#11785b"><span className="lp-pulse h-1.5 w-1.5 rounded-full bg-[#33d6a6]" />Live</Badge>} />
-                <p className="lp-toast mt-4 ml-auto flex w-fit items-center gap-2 rounded-full bg-[#17171d] py-1.5 pr-4 pl-1.5 text-[13px] text-white shadow-[0_10px_20px_-8px_#17171d80]">
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-[#a633d6] text-[10px] font-bold">SB</span>
-                  Sam moved this to Doing · just now
-                </p>
-              </div>
+              <LiveToy />
             </Feature>
           </div>
 
@@ -266,8 +231,8 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
             <h3 className={`${display} text-2xl tracking-[-0.02em]`}>And all the little things.</h3>
             <ul className="mt-6 grid gap-x-8 gap-y-3 text-[15px] text-[#3c4858] sm:grid-cols-2 lg:grid-cols-4">
               {EXTRAS.map((x, i) => (
-                <li key={x} className="flex items-center gap-2.5">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: ["#ec3750", "#ff8c37", "#f1c40f", "#33d6a6", "#5bc0de", "#338eda", "#a633d6"][i % 7] }} />
+                <li key={x} className="group flex items-center gap-2.5">
+                  <span className="h-2 w-2 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-[1.8]" style={{ background: ["#ec3750", "#ff8c37", "#f1c40f", "#33d6a6", "#5bc0de", "#338eda", "#a633d6"][i % 7] }} />
                   {x}
                 </li>
               ))}
@@ -284,22 +249,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
                 Import your boards with their lists, cards, labels, checklists and attachments, from a Trello API key or a JSON export. Your team picks up exactly where it left off.
               </p>
             </div>
-            <div className="flex min-w-0 items-center justify-center gap-3 sm:gap-4" aria-hidden>
-              <div className="w-32 rotate-[-4deg] space-y-1.5 rounded-[14px] bg-[#ffffff26] p-2 ring-1 ring-[#ffffff4d] sm:w-40">
-                {["Club fair", "Order swag", "Fix the website"].map((t) => (
-                  <div key={t} className="rounded-[8px] bg-[#ffffff33] px-2 py-1.5 text-[12px] font-semibold text-[#e6f1fb]">{t}</div>
-                ))}
-              </div>
-              <Icon name="back" size={28} className="shrink-0 rotate-180" />
-              <div className="w-32 rotate-[3deg] space-y-1.5 rounded-[14px] bg-white p-2 shadow-[0_18px_30px_-10px_#0b3a66] sm:w-40">
-                {([["Club fair", "#ec3750"], ["Order swag", "#33d6a6"], ["Fix the website", "#f1c40f"]] as const).map(([t, c]) => (
-                  <div key={t} className="rounded-[8px] bg-[#f6f7fb] px-2 py-1.5">
-                    <span className="mb-1 block h-1.5 w-6 rounded-full" style={{ background: c }} />
-                    <span className="block font-[family-name:var(--font-phantom)] text-[12px] font-bold text-[#17171d]">{t}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <ImportToy />
           </div>
         </section>
 
@@ -315,6 +265,8 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
                 <GitHubIcon /> hackclub/hackban
               </a>
             </div>
+            <div className="relative min-w-0">
+            <CopyButton text={`git clone ${REPO}\ncd hackban && bun install\nbun run db:push && bun dev`} />
             <pre className="overflow-x-auto rounded-[18px] bg-[#17171d] p-6 text-[14px] leading-[1.9] text-[#e0e6ed] shadow-[0_30px_60px_-24px_#17171d99] sm:p-8">
               <code className="font-mono">
                 <span className="text-[#8492a6]"># grab the code</span>
@@ -328,6 +280,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
                 <span className="text-[#33d6a6]">bun</span> run db:push && <span className="text-[#33d6a6]">bun</span> dev
               </code>
             </pre>
+            </div>
           </div>
         </section>
 
@@ -387,23 +340,5 @@ function Feature({ title, body, flip, tint, children }: { title: string; body: s
       </div>
       <div className="rounded-[24px]" style={{ background: `${tint}24` }}>{children}</div>
     </div>
-  );
-}
-
-function MiniCard({ title, badge, className = "" }: { title: string; badge: React.ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-[12px] bg-white px-4 py-3 shadow-[0_1px_2px_#17171d26,0_0_1px_#17171d40] ${className}`}>
-      <div className="font-[family-name:var(--font-phantom)] text-base font-bold">{title}</div>
-      <div className="mt-2 flex text-xs font-semibold">{badge}</div>
-    </div>
-  );
-}
-
-function Badge({ bg, fg, icon, children }: { bg: string; fg: string; icon?: string; children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5" style={{ background: bg, color: fg }}>
-      {icon && <Icon name={icon} size={12} />}
-      {children}
-    </span>
   );
 }
