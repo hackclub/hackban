@@ -21,11 +21,10 @@ import { CSS } from "@dnd-kit/utilities";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { confetti } from "~/app/_components/confetti";
 import { AutoTextarea, Button, Icon, IconButton, MenuItem, MenuSep, Popover, dueState, dueStyles, inputCls, labelStyle, usePopoverState } from "~/app/_components/ui";
 
 import { CardFace, CheckCircle, DemoAvatar, burst, dayAt, shortDate } from "./card";
-import { BACKGROUNDS, COVERS, LABELS, ME, PEOPLE, TRIES, initialBoard, type DemoBoard, type DemoCard, type DemoList, type Try } from "./data";
+import { BACKGROUNDS, COVERS, LABELS, ME, PEOPLE, initialBoard, type DemoBoard, type DemoCard, type DemoList } from "./data";
 import { CardModal, QuickEdit, type Actions } from "./panels";
 
 type Filters = { q: string; members: string[]; labels: string[]; due: string[] };
@@ -70,12 +69,11 @@ export function DemoBoard() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [quick, setQuick] = useState<{ id: string; rect: DOMRect } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [tried, setTried] = useState<Set<Try>>(() => new Set());
+  const [played, setPlayed] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [composer, setComposer] = useState<{ list: string; at: "top" | "bottom" } | null>(null);
   const hovered = useRef<string | null>(null);
   const inside = useRef(false);
-  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setToday(startOfToday()), []);
 
@@ -85,17 +83,8 @@ export function DemoBoard() {
     setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4500);
   }, []);
 
-  const tryIt = useCallback((t: Try) => {
-    setTried((s) => {
-      if (s.has(t)) return s;
-      const n = new Set(s).add(t);
-      if (n.size === TRIES.length && rootRef.current) {
-        const r = rootRef.current.getBoundingClientRect();
-        for (let i = 0; i < 5; i++) setTimeout(() => confetti({ x: r.left + (r.width * (i + 1)) / 6, y: r.top + 80 }, 36), i * 120);
-      }
-      return n;
-    });
-  }, []);
+  // Any interaction counts as playing; that's when teammate Sam shows up.
+  const tryIt = useCallback((_t?: string) => setPlayed(true), []);
 
   const listOf = useCallback((id: string, b = board) => Object.keys(b.order).find((l) => b.order[l]!.includes(id)), [board]);
 
@@ -141,7 +130,7 @@ export function DemoBoard() {
       const t = e.target as HTMLElement;
       if (t.matches("input, textarea, select") || t.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector("[data-popover]") || openId || quick || !inside.current) return;
-      const done = (k: Try = "key") => {
+      const done = (k = "key") => {
         e.preventDefault();
         tryIt(k);
       };
@@ -185,7 +174,6 @@ export function DemoBoard() {
   }, [actions, board.cards, openId, quick, tryIt]);
 
   // Once you've started playing, Sam joins in now and then.
-  const played = tried.size > 0;
   useEffect(() => {
     if (!played) return;
     let step = 0;
@@ -224,7 +212,6 @@ export function DemoBoard() {
 
   return (
     <div
-      ref={rootRef}
       className="lp-demo"
       onMouseEnter={() => (inside.current = true)}
       onMouseLeave={() => {
@@ -287,7 +274,6 @@ export function DemoBoard() {
         </div>
       </div>
 
-      <Tries tried={tried} onReset={() => { setBoard(initialBoard()); setFilters(NO_FILTERS); setTried(new Set()); }} />
 
       <CardModal card={openId ? (board.cards[openId] ?? null) : null} board={board} today={today} listName={listName} actions={actions} onClose={() => setOpenId(null)} />
       {quick && quickCard && <QuickEdit card={quickCard} board={board} rect={quick.rect} actions={actions} onClose={() => setQuick(null)} />}
@@ -375,7 +361,7 @@ function BoardBar({
   setFilters: (f: Filters) => void;
   view: "board" | "table";
   setView: (v: "board" | "table") => void;
-  tryIt: (t: Try) => void;
+  tryIt: (t?: string) => void;
 }) {
   const vis = usePopoverState();
   const filter = usePopoverState();
@@ -587,7 +573,7 @@ type ListsProps = {
   composer: { list: string; at: "top" | "bottom" } | null;
   setComposer: (c: { list: string; at: "top" | "bottom" } | null) => void;
   onQuick: (id: string, rect: DOMRect) => void;
-  tryIt: (t: Try) => void;
+  tryIt: (t?: string) => void;
 };
 
 function Lists(props: ListsProps) {
@@ -1096,40 +1082,6 @@ function Table({ board, today, visible, actions, hovered }: { board: DemoBoard; 
           })}
         </table>
       </div>
-    </div>
-  );
-}
-
-// ---------- Things to try ----------
-
-function Tries({ tried, onReset }: { tried: Set<Try>; onReset: () => void }) {
-  const n = tried.size;
-  const all = n === TRIES.length;
-  return (
-    <div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-[#3c4858]">
-      <span className="mr-1 flex items-center gap-2 font-semibold text-[#17171d]">
-        <span className="relative h-2 w-16 overflow-hidden rounded-full bg-[#17171d14]">
-          <span className="absolute inset-y-0 left-0 rounded-full bg-[#33d6a6] transition-[width] duration-500" style={{ width: `${(n / TRIES.length) * 100}%` }} />
-        </span>
-        {all ? "You tried everything!" : `Things to try · ${n}/${TRIES.length}`}
-      </span>
-      {TRIES.map(([k, label]) => {
-        const done = tried.has(k);
-        return (
-          <span
-            key={k}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium transition-colors ${done ? "bg-[#33d6a626] text-[#11785b]" : "bg-white shadow-[0_1px_2px_#17171d1a,0_0_0_1px_#17171d14]"}`}
-          >
-            {done && <Icon name="checkCircle" size={13} className="animate-check-pop" />}
-            {label}
-          </span>
-        );
-      })}
-      {n > 0 && (
-        <button onClick={onReset} className="ml-auto rounded-full px-3 py-1 text-[13px] font-medium underline-offset-4 hover:text-[#17171d] hover:underline">
-          Reset the board
-        </button>
-      )}
     </div>
   );
 }

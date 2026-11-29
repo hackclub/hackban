@@ -183,16 +183,3 @@ export function initialBoard(): DemoBoard {
     seq: 0,
   };
 }
-
-/** Things a visitor can discover; ticking one off fills the "Things to try" meter. */
-export const TRIES = [
-  ["drag", "Drag a card to Done"],
-  ["complete", "Complete a card"],
-  ["open", "Open a card"],
-  ["quick", "Quick edit a card"],
-  ["key", "Use a keyboard shortcut"],
-  ["add", "Add a card"],
-  ["filter", "Filter to My cards"],
-  ["bg", "Change the background"],
-] as const;
-export type Try = (typeof TRIES)[number][0];

@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 import { confetti } from "~/app/_components/confetti";
@@ -27,21 +27,73 @@ export function LogoToy() {
   );
 }
 
-/** A "$0" sticker next to the hero buttons that wobbles and pops. */
-export function PriceSticker() {
-  const [n, setN] = useState(0);
-  const lines = ["$0 / month", "$0 / seat", "$0 / forever", "still $0", "ok, it's free"];
+/**
+ * The Hackban mark, big: it tilts toward the pointer, its two cards can be
+ * dragged and spring home, and a tap swaps their heights like cards moving.
+ */
+export function HeroLogo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const spring = { stiffness: 160, damping: 16 };
+  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [14, -14]), spring);
+  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-16, 16]), spring);
+  const gx = useTransform(mx, [-0.5, 0.5], ["15%", "85%"]);
+  const gy = useTransform(my, [-0.5, 0.5], ["15%", "85%"]);
+  const glare = useMotionTemplate`radial-gradient(55% 55% at ${gx} ${gy}, #ffffff38, transparent 70%)`;
+  const [swapped, setSwapped] = useState(false);
+  // Releasing a dragged card also ends a tap on the square; don't count that one.
+  const dragged = useRef(false);
+  const tall = "56.25%";
+  const short = "34.375%";
   return (
-    <button
-      onClick={(e) => {
-        setN((x) => x + 1);
-        confetti(e.currentTarget, 18);
-      }}
-      className="lp-wiggle inline-flex h-12 rotate-[-4deg] items-center rounded-full bg-[#f1c40f] px-4 font-[family-name:var(--font-phantom)] text-[15px] font-bold text-[#17171d] shadow-[0_6px_16px_-6px_#b8920acc] transition-transform active:scale-95"
-      aria-label="Price: free"
-    >
-      {lines[n % lines.length]}
-    </button>
+    <div className="hidden shrink-0 select-none lg:block" style={{ perspective: 1000 }} aria-hidden>
+      <motion.div animate={reduce ? undefined : { y: [0, -12, 0] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}>
+        <motion.div
+          ref={ref}
+          onPointerMove={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            mx.set((e.clientX - r.left) / r.width - 0.5);
+            my.set((e.clientY - r.top) / r.height - 0.5);
+          }}
+          onPointerLeave={() => {
+            mx.set(0);
+            my.set(0);
+          }}
+          onTap={() => {
+            if (dragged.current) return;
+            setSwapped((v) => !v);
+            if (ref.current) confetti(ref.current, 26);
+          }}
+          whileTap={{ scale: 0.97 }}
+          style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+          className="relative h-[300px] w-[300px] cursor-pointer rounded-[56px] bg-[#ec3750] shadow-[0_50px_80px_-35px_#c8243bcc,0_24px_40px_-24px_#17171d66] xl:h-[340px] xl:w-[340px] xl:rounded-[64px]"
+        >
+          <motion.div className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ background: glare }} />
+          {[
+            { left: "18.75%", h: swapped ? short : tall },
+            { left: "54.6875%", h: swapped ? tall : short },
+          ].map((b, i) => (
+            <motion.div
+              key={i}
+              drag
+              dragSnapToOrigin
+              onDragStart={() => (dragged.current = true)}
+              onDragEnd={() => setTimeout(() => (dragged.current = false), 80)}
+              dragElastic={0.5}
+              dragTransition={{ bounceStiffness: 400, bounceDamping: 18 }}
+              whileHover={{ scale: 1.04 }}
+              whileDrag={{ scale: 1.08, rotate: i ? 5 : -5, boxShadow: "0 24px 40px -12px #17171d66" }}
+              animate={{ height: b.h }}
+              transition={{ type: "spring", stiffness: 260, damping: 20 }}
+              className="absolute top-[18.75%] w-[26.5625%] cursor-grab rounded-[18px] bg-white shadow-[0_6px_14px_-6px_#8f1a2a99] active:cursor-grabbing xl:rounded-[21px]"
+              style={{ left: b.left, z: 40 }}
+            />
+          ))}
+        </motion.div>
+      </motion.div>
+    </div>
   );
 }
 

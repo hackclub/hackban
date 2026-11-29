@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { ANNOUNCEMENTS } from "~/app/_components/announcements";
 import { DemoBoard } from "~/app/_components/landing-demo/board";
-import { BlockedToy, ChatToy, CopyButton, ImportToy, KeyCaps, LiveToy, LogoToy, PriceSticker } from "~/app/_components/landing-demo/bits";
+import { BlockedToy, ChatToy, CopyButton, HeroLogo, ImportToy, KeyCaps, LiveToy, LogoToy } from "~/app/_components/landing-demo/bits";
 import { Icon, Logo } from "~/app/_components/ui";
 import { signIn } from "~/server/auth";
 
@@ -114,7 +114,8 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
 
       <main id="top">
         {/* Hero */}
-        <section className="mx-auto max-w-[1200px] px-5 pt-8 sm:px-8 sm:pt-12">
+        <section className="mx-auto flex max-w-[1200px] items-center justify-between gap-12 px-5 pt-8 sm:px-8 sm:pt-12">
+          <div>
           <h1 className={`${display} max-w-[14ch] text-[clamp(3rem,7.4vw,6rem)] leading-[0.95]`}>
             All the kanban. <span className="text-[#ec3750]">None of the paywall.</span>
           </h1>
@@ -129,17 +130,18 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
                 <a href={REPO} className={whitePill}>
                   <GitHubIcon /> View the source
                 </a>
-                <PriceSticker />
               </div>
               <p className="text-sm text-[#3c4858]">Free for Hack Clubbers. Everyone else can host their own.</p>
             </div>
           </div>
+          </div>
+          <HeroLogo />
         </section>
 
         <section aria-label="Try the board" className="relative mx-auto mt-10 max-w-[1280px] px-3 sm:mt-14 sm:px-6">
           <p className="mb-4 flex items-center gap-2 px-1 text-sm font-medium text-[#3c4858]">
             <span className="lp-pulse h-2 w-2 rounded-full bg-[#33d6a6]" />
-            This is the real board, minus the server. Drag, click, right-click, type. Your changes stay in this tab.
+            Try a demo!
           </p>
           <DemoBoard />
         </section>
@@ -159,31 +161,6 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
               </p>
               <p className="text-[#17171d]">It&apos;s free for Hack Clubbers, and the code is public so anyone can run their own.</p>
             </div>
-          </div>
-        </section>
-
-        {/* Shipping log */}
-        <section className="bg-white py-24 sm:py-28">
-          <div className="mx-auto grid max-w-[1200px] gap-12 px-5 sm:px-8 md:grid-cols-[1fr_1.4fr]">
-            <div>
-              <h2 className={`${display} text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1]`}>
-                {ANNOUNCEMENTS.length} updates in {weeks} weeks.
-              </h2>
-              <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-[#3c4858]">
-                Name a kanban app that got noticeably better this month. Here&apos;s what we shipped most recently, straight from Hackban&apos;s What&apos;s new feed.
-              </p>
-            </div>
-            <ol className="divide-y divide-[#17171d14] border-y border-[#17171d14]">
-              {latest.map((a) => (
-                <li key={a.id} className="grid gap-1 py-5 sm:grid-cols-[5.5rem_1fr] sm:gap-6">
-                  <time dateTime={a.date} className="pt-0.5 text-sm font-semibold text-[#3c4858] tabular-nums">{shortDate(a.date)}</time>
-                  <div>
-                    <h3 className={`${display} text-xl tracking-[-0.015em]`}>{a.title}</h3>
-                    <p className="mt-1 max-w-[62ch] leading-relaxed text-[#3c4858]">{a.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
           </div>
         </section>
 
@@ -237,6 +214,31 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        {/* Shipping log */}
+        <section className="bg-white py-24 sm:py-28">
+          <div className="mx-auto grid max-w-[1200px] gap-12 px-5 sm:px-8 md:grid-cols-[1fr_1.4fr]">
+            <div>
+              <h2 className={`${display} text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1]`}>
+                {ANNOUNCEMENTS.length} updates in {weeks} weeks.
+              </h2>
+              <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-[#3c4858]">
+                Name a kanban app that got noticeably better this month. Here&apos;s what we shipped most recently, straight from Hackban&apos;s What&apos;s new feed.
+              </p>
+            </div>
+            <ol className="divide-y divide-[#17171d14] border-y border-[#17171d14]">
+              {latest.map((a) => (
+                <li key={a.id} className="grid gap-1 py-5 sm:grid-cols-[5.5rem_1fr] sm:gap-6">
+                  <time dateTime={a.date} className="pt-0.5 text-sm font-semibold text-[#3c4858] tabular-nums">{shortDate(a.date)}</time>
+                  <div>
+                    <h3 className={`${display} text-xl tracking-[-0.015em]`}>{a.title}</h3>
+                    <p className="mt-1 max-w-[62ch] leading-relaxed text-[#3c4858]">{a.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
