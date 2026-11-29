@@ -116,8 +116,8 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
         {/* Hero */}
         <section className="mx-auto flex max-w-[1200px] items-center justify-between gap-12 px-5 pt-8 sm:px-8 sm:pt-12">
           <div>
-          <h1 className={`${display} max-w-[14ch] text-[clamp(3rem,7.4vw,6rem)] leading-[0.95]`}>
-            All the kanban. <span className="text-[#ec3750]">None of the paywall.</span>
+          <h1 className={`${display} text-[clamp(2.75rem,5.4vw,5rem)] leading-[0.95]`}>
+            <span className="block">All the kanban.</span> <span className="block text-[#ec3750] lg:whitespace-nowrap">None of the paywall.</span>
           </h1>
           <div className="mt-8 flex max-w-[38rem] flex-col gap-8">
             <p className="text-lg leading-relaxed text-[#3c4858] sm:text-xl">
