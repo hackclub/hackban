@@ -117,10 +117,9 @@ const CARDS: DemoCard[] = [
   card({
     id: "venue",
     title: "Book the venue",
-    labels: ["hack", "urgent"],
+    labels: ["hack"],
     members: ["ari", "jo"],
     due: -1,
-    attachments: 1,
     comments: [
       { id: "v1", who: "jo", text: "The library said yes for Saturday, waiting on the contract.", when: "2 hours ago" },
       { id: "v2", who: "ari", text: "I'll sign it as soon as it lands.", when: "1 hour ago" },
@@ -139,13 +138,9 @@ const CARDS: DemoCard[] = [
   card({
     id: "site",
     title: "Redesign the club website",
-    labels: ["web", "design"],
+    labels: ["web"],
     members: ["me", "sam"],
-    cover: "blue",
-    start: -4,
     due: 9,
-    watching: true,
-    attachments: 3,
     desc: "New homepage, a signup form and a page for past projects.",
     checklist: [
       { id: "w1", text: "Wireframes", done: true },
@@ -154,11 +149,8 @@ const CARDS: DemoCard[] = [
       { id: "w4", text: "Signup form", done: false },
       { id: "w5", text: "Past projects page", done: false },
     ],
-    comments: [{ id: "c1", who: "sam", text: "Homepage is live on the preview link!", when: "yesterday" }],
   }),
   card({ id: "import", title: "Import our old Trello boards", labels: ["club"], members: ["jo"], due: -3, done: true }),
-  card({ id: "invite", title: "Invite the team with a link", members: ["me", "ari", "jo", "tal"], done: false }),
-  card({ id: "free", title: "Unlimited boards, lists and cards. Free.", labels: ["club"] }),
 ];
 
 export function initialBoard(): DemoBoard {
@@ -177,7 +169,7 @@ export function initialBoard(): DemoBoard {
       ideas: ["drag", "keys", "quick"],
       next: ["swag", "venue", "checkin"],
       doing: ["weekly", "site"],
-      done: ["import", "invite", "free"],
+      done: ["import"],
     },
     cards: Object.fromEntries(CARDS.map((c) => [c.id, c])),
     seq: 0,

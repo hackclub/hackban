@@ -18,6 +18,7 @@ const phantom = localFont({
 });
 
 const REPO = "https://github.com/hackclub/hackban";
+const LEGAL = "https://hackclub.com/privacy-and-terms";
 
 const GITHUB =
   "M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z";
@@ -121,8 +122,9 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
           </h1>
           <div className="mt-8 flex max-w-[38rem] flex-col gap-8">
             <p className="text-lg leading-relaxed text-[#3c4858] sm:text-xl">
-              Hackban is the free, open-source Trello alternative from Hack Club. Boards, lists and cards work the way your hands already
-              know, plus table view, blocked and repeating cards, live updates and an AI connector. No upgrade prompts, ever.
+              Hackban is a free, open-source Trello alternative that includes all of the kanban features you love, and then some. Clean
+              animations, table views, blocked and repeating cards, an enterprise-grade sync engine, and full MCP to handle everything.
+              Won&apos;t cost a cent either!
             </p>
             <div className="flex flex-col items-start gap-3">
               <div className="flex flex-wrap items-center gap-3">
@@ -131,7 +133,15 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
                   <GitHubIcon /> View the source
                 </a>
               </div>
-              <p className="text-sm text-[#3c4858]">Free for Hack Clubbers. Everyone else can host their own.</p>
+              <p className="text-sm text-[#3c4858]">
+                Made by{" "}
+                <a href="https://barnav.pizza" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-[#17171d] hover:underline">
+                  Barnav
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9" />
+                  </svg>
+                </a>
+              </p>
             </div>
           </div>
           </div>
@@ -327,6 +337,10 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
           </span>
           <a href={REPO} className="hover:text-[#17171d]">GitHub</a>
           <Link href={signedIn ? "/" : "/login"} className="hover:text-[#17171d]">{signedIn ? "Your boards" : "Log in"}</Link>
+          <span className="flex gap-6 sm:ml-auto">
+            <a href={`${LEGAL}#hack-club-standard-terms-and-conditions`} className="hover:text-[#17171d]">Terms</a>
+            <a href={`${LEGAL}#hack-club-privacy-notice`} className="hover:text-[#17171d]">Privacy</a>
+          </span>
         </div>
       </footer>
     </div>
