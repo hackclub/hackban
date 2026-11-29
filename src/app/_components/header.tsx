@@ -120,7 +120,7 @@ export function Header({ user, translucent = false, tint }: { user: User; transl
         <Link href="/me" onClick={account.close}><MenuItem>Profile and settings</MenuItem></Link>
         <Link href="/closed" onClick={account.close}><MenuItem>Closed boards</MenuItem></Link>
         {user.isAdmin && <Link href="/admin" onClick={account.close}><MenuItem>Admin panel</MenuItem></Link>}
-        <Link href="/about" onClick={account.close}><MenuItem>About Hackban</MenuItem></Link>
+        <a href="/about" target="_blank" rel="noopener" onClick={account.close}><MenuItem><span className="flex items-center justify-between gap-2">Landing page<Icon name="external" size={14} className="text-[var(--color-text-subtle)]" /></span></MenuItem></a>
         <MenuSep />
         <MenuItem onClick={() => void signOut({ redirectTo: "/login" })}>Log out</MenuItem>
       </Popover>

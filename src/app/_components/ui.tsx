@@ -514,6 +514,7 @@ export function Markdown({ text, className = "" }: { text: string; className?: s
 
 const PATHS: Record<string, string> = {
   close: "M6.3 5 12 10.6 17.7 5l1.3 1.3-5.7 5.7 5.7 5.7-1.3 1.3-5.7-5.7L6.3 19 5 17.7l5.6-5.7L5 6.3z",
+  external: "M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
   back: "M10.3 6.3 4.6 12l5.7 5.7 1.4-1.4L8.4 13H19v-2H8.4l3.3-3.3z",
   plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
   more: "M6 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4m6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4m6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4",

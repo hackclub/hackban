@@ -1,6 +1,7 @@
 // What's new in Hackban, newest first. Add an entry for every user-facing update or change.
 // `id` must be unique; the header shows a dot until the viewer has seen the newest one.
 export const ANNOUNCEMENTS: { id: string; date: string; title: string; body: string }[] = [
+  { id: "landing-page-link", date: "2026-11-29", title: "Landing page link", body: "About Hackban in your profile picture menu is now called Landing page and opens the landing page in a new tab." },
   { id: "about-page", date: "2026-11-28", title: "About Hackban page", body: "Open About Hackban from your profile picture menu to see the landing page while logged in, with buttons that take you back to your boards." },
   { id: "landing-page", date: "2026-11-28", title: "A front door for Hackban", body: "Signed-out visitors to Hackban's home page now see a landing page with a board you can drag around, recent updates, and links to sign in or host your own copy." },
   { id: "activity-assignee-names", date: "2026-11-28", title: "Clearer assignee activity", body: "When you add or remove someone else on a card, the activity feed now names them instead of saying you joined or left." },
