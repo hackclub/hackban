@@ -34,6 +34,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
+        {/* Hackban has its own dark theme; stop Dark Reader from re-coloring it. */}
+        <meta name="darkreader-lock" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* Privacy-friendly analytics by Plausible */}
         <script async src="https://plausible.io/js/pa-CpPjndI2Bwc0JqspJWHBc.js" />

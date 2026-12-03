@@ -10,6 +10,7 @@ import {
   Avatar,
   Icon,
   coverColor,
+  coverTextColor,
   dueState,
   dueStyles,
   labelStyle,
@@ -117,7 +118,7 @@ export const CardFront = memo(function CardFront({
                 backgroundPosition: "center",
                 minHeight: 120,
               }
-            : { background: coverColor(card.coverColor!) }
+            : coverStyle(card.coverColor!)
         }
       >
         <div
@@ -268,6 +269,17 @@ export const CardFront = memo(function CardFront({
     </div>
   );
 });
+
+/** A full color cover, with the title and its complete circle colored to read on it in either theme. */
+function coverStyle(color: string): React.CSSProperties {
+  const fg = coverTextColor(color);
+  return {
+    background: coverColor(color),
+    color: fg,
+    ["--color-text" as string]: fg,
+    ["--color-text-subtle" as string]: fg,
+  };
+}
 
 /**
  * Trello's round "mark complete" check. On card fronts it's shown on hover or

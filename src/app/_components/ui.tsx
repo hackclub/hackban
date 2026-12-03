@@ -65,6 +65,28 @@ export function coverColor(color: string) {
   return LABEL_BASE[color]?.[1] ?? "var(--color-neutral-bold)";
 }
 
+// WCAG relative luminance of a #rrggbb color.
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Text color for a card title drawn on a full color cover: dark or white,
+ * whichever contrasts more with the cover. Cover colors are the same in both
+ * themes, so the theme's own text color can't be used on them.
+ */
+export function coverTextColor(color: string) {
+  const hex = LABEL_BASE[color]?.[1];
+  if (!hex) return "var(--color-text)";
+  const l = luminance(hex);
+  const dark = luminance("#172b4d");
+  return (l + 0.05) / (dark + 0.05) >= 1.05 / (l + 0.05) ? "#172b4d" : "#fff";
+}
+
 export const BOARD_COLORS = [
   "#0079bf",
   "#d29034",
