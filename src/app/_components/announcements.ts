@@ -1,6 +1,7 @@
 // What's new in Hackban, newest first. Add an entry for every user-facing update or change.
 // `id` must be unique; the header shows a dot until the viewer has seen the newest one.
 export const ANNOUNCEMENTS: { id: string; date: string; title: string; body: string }[] = [
+  { id: "cover-text-contrast", date: "2026-12-03", title: "Readable cover titles", body: "Card titles on a full color cover now switch between dark and white text to stand out against the cover, and the Dark Reader extension no longer re-colors Hackban, which has its own dark theme." },
   { id: "landing-terms-privacy", date: "2026-11-29", title: "Terms and privacy links", body: "The landing page footer now links to Hack Club's terms and privacy notice, and the demo board starts with fewer cards so it's easier to take in." },
   { id: "update-prompt", date: "2026-11-29", title: "Smoother updates", body: "When a new version of Hackban ships while you have it open, a Refresh prompt appears at the bottom of the page and your next click loads the new version, instead of the page crashing with an error." },
   { id: "label-order", date: "2026-11-29", title: "Label order", body: "Drag labels up and down by their grip in a board's label list to set the order, and every card shows its labels in that order no matter when they were added." },
