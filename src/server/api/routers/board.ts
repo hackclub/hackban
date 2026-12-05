@@ -361,6 +361,7 @@ export const boardRouter = createTRPCRouter({
       where: {
         closed: false,
         stars: { some: { userId } },
+        workspace: { archivedAt: null },
         OR: [
           { members: { some: { userId } } },
           { visibility: "public" },
