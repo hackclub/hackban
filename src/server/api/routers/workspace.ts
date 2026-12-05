@@ -7,6 +7,7 @@ import { type db as Db } from "~/server/db";
 import { emailDomain, normalizeDomain, upsertAutoJoin } from "~/server/autojoin";
 import { memberInput, userForInvite } from "~/server/invite";
 import { mergeUsers } from "~/server/import/apply";
+import { touch } from "~/server/api/access";
 
 /** Versioned URL for a workspace's logo, or null to fall back to its initial. */
 export const logoUrl = (w: { id: string; logoKey: string | null }) =>
@@ -22,8 +23,9 @@ const FREE_MAIL = new Set([
 export const workspaceRouter = createTRPCRouter({
   list: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
+    // Archived workspaces are left out here (home page, pickers); see `archived`.
     let workspaces = await ctx.db.workspace.findMany({
-      where: { members: { some: { userId } } },
+      where: { members: { some: { userId } }, archivedAt: null },
       orderBy: { createdAt: "asc" },
       include: {
         boards: {
@@ -39,8 +41,9 @@ export const workspaceRouter = createTRPCRouter({
         },
       },
     });
-    if (workspaces.length === 0) {
+    if (workspaces.length === 0 && !(await ctx.db.workspaceMember.findFirst({ where: { userId }, select: { userId: true } }))) {
       // First login: give the user a personal workspace, like Trello does.
+      // (Not when every workspace they're in is archived.)
       await ctx.db.workspace.create({
         data: {
           name: `${ctx.session.user.name?.split(" ")[0] ?? "My"}'s workspace`,
@@ -48,7 +51,7 @@ export const workspaceRouter = createTRPCRouter({
         },
       });
       workspaces = await ctx.db.workspace.findMany({
-        where: { members: { some: { userId } } },
+        where: { members: { some: { userId } }, archivedAt: null },
         include: { boards: { include: { stars: { where: { userId } } } } },
       });
     }
@@ -58,6 +61,45 @@ export const workspaceRouter = createTRPCRouter({
       boards: w.boards.map(({ stars, ...b }) => ({ ...b, starred: stars.length > 0 })),
     }));
   }),
+
+  /** Archived workspaces I'm a member of, newest archive first. */
+  archived: protectedProcedure.query(async ({ ctx }) => {
+    const userId = ctx.session.user.id;
+    const rows = await ctx.db.workspace.findMany({
+      where: { members: { some: { userId } }, archivedAt: { not: null } },
+      orderBy: { archivedAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        logoKey: true,
+        archivedAt: true,
+        members: { where: { userId }, select: { role: true } },
+        _count: { select: { boards: true } },
+      },
+    });
+    return rows.map(({ logoKey, members, _count, ...w }) => ({
+      ...w,
+      logo: logoUrl({ id: w.id, logoKey }),
+      myRole: members[0]?.role ?? "normal",
+      boardCount: _count.boards,
+    }));
+  }),
+
+  /**
+   * Archive (hide, and make its boards read-only) or restore a workspace.
+   * Nothing is deleted; workspace admins only.
+   */
+  archive: protectedProcedure
+    .input(z.object({ id: z.string(), archived: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await requireWorkspace(ctx.db, ctx.session.user.id, input.id, true);
+      const ws = await ctx.db.workspace.findUniqueOrThrow({ where: { id: input.id }, select: { archivedAt: true } });
+      if (!!ws.archivedAt === input.archived) return;
+      await ctx.db.workspace.update({ where: { id: input.id }, data: { archivedAt: input.archived ? new Date() : null } });
+      // Open boards in it re-fetch so they switch to (or out of) read-only.
+      const boards = await ctx.db.board.findMany({ where: { workspaceId: input.id }, select: { id: true } });
+      boards.forEach((b) => touch(b.id, undefined, ctx.clientId));
+    }),
 
   create: protectedProcedure
     .input(z.object({ name: z.string().min(1).max(100) }))

@@ -403,10 +403,34 @@ function Section({ icon, title, children }: { icon: string; title: string; child
 export function ClosedBoards() {
   const utils = api.useUtils();
   const { data } = api.board.closed.useQuery();
+  const { data: archivedWs } = api.workspace.archived.useQuery();
   const reopen = api.board.update.useMutation({ onSuccess: () => utils.board.closed.invalidate() });
   const del = api.board.delete.useMutation({ onSuccess: () => utils.board.closed.invalidate() });
+  const restore = api.workspace.archive.useMutation({
+    onSettled: () => Promise.all([utils.workspace.archived.invalidate(), utils.workspace.list.invalidate(), utils.board.invalidate()]),
+  });
   return (
     <main className="mx-auto w-full max-w-[760px] px-4 py-10">
+      {!!archivedWs?.length && (
+        <section className="mb-10">
+          <h1 className="mb-6 text-xl font-semibold">Archived workspaces</h1>
+          {archivedWs.map((w) => (
+            <div key={w.id} className="flex items-center gap-3 border-b border-[var(--color-border)] py-3">
+              <WorkspaceLogo ws={w} size={32} />
+              <div className="min-w-0 flex-1">
+                <Link href={`/w/${w.id}`} className="font-medium hover:underline">{w.name}</Link>
+                <div className="text-xs text-[var(--color-text-subtlest)]">
+                  {w.boardCount} {w.boardCount === 1 ? "board" : "boards"}, read-only
+                </div>
+              </div>
+              {w.myRole === "admin" && (
+                <Button variant="primary" disabled={restore.isPending} onClick={() => restore.mutate({ id: w.id, archived: false })}>Restore</Button>
+              )}
+            </div>
+          ))}
+          {restore.error && <p className="mt-2 text-sm text-[var(--color-danger)]">{restore.error.message}</p>}
+        </section>
+      )}
       <h1 className="mb-6 text-xl font-semibold">Closed boards</h1>
       {data?.length === 0 && <p className="text-[var(--color-text-subtlest)]">No closed boards.</p>}
       {data?.map((b) => (

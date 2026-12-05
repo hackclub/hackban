@@ -24,6 +24,7 @@ import {
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -32,7 +33,7 @@ import { sortLabels } from "~/lib/labels";
 import { api, clientId } from "~/trpc/react";
 
 import { Header } from "../header";
-import { boardBg, useBoardColors, useBoardIcon } from "../ui";
+import { Icon, boardBg, useBoardColors, useBoardIcon } from "../ui";
 import { BoardHeader } from "./board-header";
 import { BoardMenu } from "./board-menu";
 import { TableView } from "./board-views";
@@ -608,6 +609,15 @@ export function BoardView({
               view={view}
               setView={setView}
             />
+            {shown.workspaceArchived && (
+              <p className="flex shrink-0 items-center gap-2 bg-black/40 px-4 py-1.5 text-sm text-white">
+                <Icon name="archive" size={16} />
+                <span>
+                  This board is read-only because{" "}
+                  <Link href={`/w/${shown.workspace.id}/settings`} className="underline">{shown.workspace.name}</Link> is archived.
+                </span>
+              </p>
+            )}
             <div
               className="relative flex min-h-0 flex-1"
               // start fetching card details on mousedown so the modal has
