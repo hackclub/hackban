@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { env } from "~/env";
-import { logActivity, requireBoard, touch } from "~/server/api/access";
+import { logActivity, requireActiveWorkspace, requireBoard, touch } from "~/server/api/access";
 import { DEFAULT_LABEL_COLORS, httpsUrl } from "~/server/api/defaults";
 import { sequentialKeys } from "~/server/api/pos";
 import { memberInput, userForInvite } from "~/server/invite";
@@ -45,7 +45,7 @@ export const boardRouter = createTRPCRouter({
         where: { id: input.id },
         omit: { inviteToken: false },
         include: {
-          workspace: { select: { id: true, name: true } },
+          workspace: { select: { id: true, name: true, archivedAt: true } },
           members: {
             include: { user: { select: { id: true, name: true, image: true, username: true, isGhost: true, invitedEmail: true } } },
           },
@@ -74,7 +74,11 @@ export const boardRouter = createTRPCRouter({
       void ctx.db.boardMember
         .updateMany({ where: { boardId: input.id, userId }, data: { lastViewed: new Date() } })
         .catch(() => undefined);
-      const myRole = access.members[0]?.role ?? (board.visibility === "public" && !access.workspace.members[0] ? "observer" : "normal");
+      const workspaceArchived = !!board.workspace.archivedAt;
+      // Boards in an archived workspace are read-only for everyone (requireBoard refuses writes).
+      const myRole = workspaceArchived
+        ? "observer"
+        : (access.members[0]?.role ?? (board.visibility === "public" && !access.workspace.members[0] ? "observer" : "normal"));
       const { stars, inviteToken, members, ...rest } = board;
       // Board members who aren't in the workspace are "guests".
       const inWorkspace = new Set(
@@ -93,8 +97,9 @@ export const boardRouter = createTRPCRouter({
         inviteToken: access.members[0] ? inviteToken : null,
         starred: stars.length > 0,
         myRole,
+        workspaceArchived,
         // Workspace members can see non-private boards without being on them; let them join.
-        canJoin: !access.members[0] && !!access.workspace.members[0],
+        canJoin: !access.members[0] && !!access.workspace.members[0] && !workspaceArchived,
         lists: rest.lists.map((l) => ({
           ...l,
           cards: l.cards.map(({ attachments, checklists, watches, ...c }) => ({
@@ -123,6 +128,7 @@ export const boardRouter = createTRPCRouter({
       await ctx.db.workspaceMember.findFirstOrThrow({
         where: { workspaceId: input.workspaceId, userId },
       });
+      await requireActiveWorkspace(ctx.db, input.workspaceId);
       const listNames = input.template === "basic" ? ["To Do", "Doing", "Done"] : [];
       const keys = sequentialKeys(listNames.length);
       const board = await ctx.db.board.create({
@@ -217,6 +223,9 @@ export const boardRouter = createTRPCRouter({
       const to = await ctx.db.workspace.findUnique({ where: { id: input.workspaceId }, select: { name: true } });
       if (!to) throw new TRPCError({ code: "NOT_FOUND", message: "That workspace doesn't exist." });
       if (board.workspaceId === input.workspaceId) return;
+      // Neither end may be archived: its boards are read-only.
+      await requireActiveWorkspace(ctx.db, board.workspaceId);
+      await requireActiveWorkspace(ctx.db, input.workspaceId);
       await ctx.db.board.update({ where: { id: input.id }, data: { workspaceId: input.workspaceId } });
       logActivity(ctx.db, {
         boardId: input.id,
@@ -235,6 +244,7 @@ export const boardRouter = createTRPCRouter({
       await requireBoard(ctx.db, userId, input.id, false);
       const ws = await ctx.db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } } });
       if (!ws) throw new TRPCError({ code: "FORBIDDEN", message: "You're not in that workspace." });
+      await requireActiveWorkspace(ctx.db, input.workspaceId);
       const src = await ctx.db.board.findUniqueOrThrow({
         where: { id: input.id },
         include: {
@@ -351,6 +361,7 @@ export const boardRouter = createTRPCRouter({
       where: {
         closed: false,
         stars: { some: { userId } },
+        workspace: { archivedAt: null },
         OR: [
           { members: { some: { userId } } },
           { visibility: "public" },
@@ -365,7 +376,7 @@ export const boardRouter = createTRPCRouter({
 
   recent: protectedProcedure.query(async ({ ctx }) => {
     const rows = await ctx.db.boardMember.findMany({
-      where: { userId: ctx.session.user.id, lastViewed: { not: null }, board: { closed: false } },
+      where: { userId: ctx.session.user.id, lastViewed: { not: null }, board: { closed: false, workspace: { archivedAt: null } } },
       orderBy: { lastViewed: "desc" },
       take: 4,
       include: { board: { include: { stars: { where: { userId: ctx.session.user.id } } } } },
@@ -375,7 +386,8 @@ export const boardRouter = createTRPCRouter({
 
   closed: protectedProcedure.query(({ ctx }) =>
     ctx.db.board.findMany({
-      where: { closed: true, members: { some: { userId: ctx.session.user.id } } },
+      // Closed boards in an archived workspace come back when the workspace is restored.
+      where: { closed: true, members: { some: { userId: ctx.session.user.id } }, workspace: { archivedAt: null } },
       include: { workspace: { select: { name: true } } },
     }),
   ),
@@ -464,20 +476,24 @@ export const boardRouter = createTRPCRouter({
         bgImage: true,
         closed: true,
         inviteRole: true,
-        workspace: { select: { name: true } },
+        workspace: { select: { name: true, archivedAt: true } },
         members: { where: { userId: ctx.session.user.id }, select: { role: true } },
         _count: { select: { members: true } },
       },
     });
-    if (!board || board.closed) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
-    const { members, ...rest } = board;
-    return { ...rest, alreadyMember: members.length > 0 };
+    if (!board || board.closed || board.workspace.archivedAt) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
+    const { members, workspace, ...rest } = board;
+    return { ...rest, workspace: { name: workspace.name }, alreadyMember: members.length > 0 };
   }),
 
   /** Join a board through its link, as a board-only guest. */
   joinByInvite: protectedProcedure.input(z.object({ token: z.string().min(16).max(64) })).mutation(async ({ ctx, input }) => {
-    const board = await ctx.db.board.findUnique({ where: { inviteToken: input.token }, select: { id: true, closed: true, inviteRole: true } });
-    if (!board || board.closed) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
+    const board = await ctx.db.board.findUnique({
+      where: { inviteToken: input.token },
+      select: { id: true, closed: true, inviteRole: true, workspace: { select: { archivedAt: true } } },
+    });
+    // Boards in an archived workspace are read-only, so their links don't work until it's restored.
+    if (!board || board.closed || board.workspace.archivedAt) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
     // Existing members keep their role (a link never demotes or promotes).
     await ctx.db.boardMember.upsert({
       where: { boardId_userId: { boardId: board.id, userId: ctx.session.user.id } },
@@ -494,6 +510,7 @@ export const boardRouter = createTRPCRouter({
     const board = await requireBoard(ctx.db, userId, input.id, false);
     if (!board.workspace.members[0]) throw new TRPCError({ code: "FORBIDDEN", message: "Only workspace members can join this board." });
     if (board.members[0]) return;
+    if (board.workspace.archivedAt) throw new TRPCError({ code: "FORBIDDEN", message: "This workspace is archived. A workspace admin can restore it to make changes." });
     await ctx.db.boardMember.upsert({
       where: { boardId_userId: { boardId: input.id, userId } },
       create: { boardId: input.id, userId, role: "normal" },
@@ -506,7 +523,7 @@ export const boardRouter = createTRPCRouter({
   guestBoards: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
     const boards = await ctx.db.board.findMany({
-      where: { closed: false, members: { some: { userId } }, workspace: { members: { none: { userId } } } },
+      where: { closed: false, members: { some: { userId } }, workspace: { archivedAt: null, members: { none: { userId } } } },
       orderBy: { name: "asc" },
       select: {
         id: true,
@@ -526,6 +543,8 @@ export const boardRouter = createTRPCRouter({
       const board = await requireBoard(ctx.db, ctx.session.user.id, input.id, false);
       const self = input.userId === ctx.session.user.id;
       if (!self && board.members[0]?.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      // You can still leave a board in an archived workspace, but not remove others from it.
+      if (!self && board.workspace.archivedAt) await requireBoard(ctx.db, ctx.session.user.id, input.id, true);
       await assertAnotherAdmin(ctx.db, input.id, input.userId);
       await ctx.db.boardMember.deleteMany({ where: { boardId: input.id, userId: input.userId } });
       await ctx.db.cardMember.deleteMany({ where: { userId: input.userId, card: { list: { boardId: input.id } } } });

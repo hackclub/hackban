@@ -101,6 +101,9 @@ model Workspace {
     // Uploaded logo (storage key); null shows the colored initial instead.
     logoKey     String?
     trelloId    String?  @unique
+    // Archived workspaces are hidden from the home page and pickers, and their
+    // boards are read-only until an admin restores the workspace. null = active.
+    archivedAt  DateTime?
     createdAt   DateTime @default(now())
 
     members   WorkspaceMember[]

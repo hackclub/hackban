@@ -15,9 +15,12 @@ import { Icon, WorkspaceLogo } from "./ui";
 export function SettingsShell({ workspaceId, children }: { workspaceId?: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: workspaces } = api.workspace.list.useQuery();
+  const { data: active } = api.workspace.list.useQuery();
+  // An archived workspace's pages stay reachable (to restore it), so the switcher lists them too.
+  const { data: archived } = api.workspace.archived.useQuery();
+  const workspaces = active && [...active, ...(archived ?? []).map((w) => ({ ...w, name: `${w.name} (archived)` }))];
   const [collapsed, setCollapsed] = useState(false);
-  const wsId = workspaceId ?? workspaces?.[0]?.id;
+  const wsId = workspaceId ?? active?.[0]?.id;
   const ws = workspaces?.find((w) => w.id === wsId);
   const wsTab = pathname.startsWith("/w/") ? (pathname.split("/")[3] ?? "") : "";
 

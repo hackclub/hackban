@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { requireActiveWorkspace } from "~/server/api/access";
 import { createTRPCRouter, importProcedure } from "~/server/api/trpc";
 import { db } from "~/server/db";
 import { applyBoard, type ImportStats } from "~/server/import/apply";
@@ -55,7 +56,7 @@ async function runImport(jobId: string, userId: string, workspaceId: string | nu
 async function workspaceFor(userId: string, orgId: string | null, orgNames: Map<string, string>) {
   if (orgId) {
     const linked = await db.workspace.findUnique({ where: { trelloId: orgId }, include: { members: { where: { userId } } } });
-    if (linked?.members.length) return linked.id;
+    if (linked?.members.length && !linked.archivedAt) return linked.id;
     const ws = await db.workspace.create({
       data: {
         // trelloId is unique; leave it unset if another workspace already claimed it.
@@ -66,7 +67,7 @@ async function workspaceFor(userId: string, orgId: string | null, orgNames: Map<
     });
     return ws.id;
   }
-  const first = await db.workspaceMember.findFirst({ where: { userId }, orderBy: { workspace: { createdAt: "asc" } } });
+  const first = await db.workspaceMember.findFirst({ where: { userId, workspace: { archivedAt: null } }, orderBy: { workspace: { createdAt: "asc" } } });
   if (first) return first.workspaceId;
   const ws = await db.workspace.create({ data: { name: "Imported", members: { create: { userId, role: "admin" } } } });
   return ws.id;
@@ -76,6 +77,7 @@ async function requireWorkspaceMember(userId: string, workspaceId: string | null
   if (!workspaceId) return;
   const m = await db.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId } } });
   if (!m) throw new TRPCError({ code: "FORBIDDEN", message: "You're not a member of that workspace." });
+  await requireActiveWorkspace(db, workspaceId);
 }
 
 // Site admins and granted importers only: imports create placeholder members and attribute history to Trello identities.

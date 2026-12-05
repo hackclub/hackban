@@ -52,7 +52,7 @@ export const meRouter = createTRPCRouter({
       where: {
         closed: false,
         members: { some: { userId: ctx.session.user.id } },
-        list: { closed: false, board: { closed: false, members: { some: { userId: ctx.session.user.id } } } },
+        list: { closed: false, board: { closed: false, workspace: { archivedAt: null }, members: { some: { userId: ctx.session.user.id } } } },
       },
       orderBy: [{ due: "asc" }, { updatedAt: "desc" }],
       take: 200,

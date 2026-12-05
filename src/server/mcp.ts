@@ -50,7 +50,7 @@ export function hackbanMcp(user: User, base: string) {
     "list_workspaces",
     {
       title: "List workspaces",
-      description: "Your workspaces and the open boards in each, boards you're a guest on outside your workspaces, and (with includeArchived) your closed boards.",
+      description: "Your workspaces and the open boards in each, boards you're a guest on outside your workspaces, and (with includeArchived) your closed boards and archived workspaces.",
       inputSchema: { includeArchived: z.boolean().default(false) },
       annotations: read,
     },
@@ -60,6 +60,7 @@ export function hackbanMcp(user: User, base: string) {
         workspaces: (await api.workspace.list()).map((w) => ({ id: w.id, name: w.name, boards: w.boards.map(board) })),
         guestBoards: (await api.board.guestBoards()).map((b) => ({ ...board(b), workspace: b.workspace.name })),
         archivedBoards: includeArchived ? (await api.board.closed()).map((b) => ({ ...board(b), workspace: b.workspace.name })) : undefined,
+        archivedWorkspaces: includeArchived ? (await api.workspace.archived()).map((w) => ({ id: w.id, name: w.name, boards: w.boardCount })) : undefined,
       });
     },
   );
@@ -686,6 +687,7 @@ export function hackbanMcp(user: User, base: string) {
         id: w.id,
         name: w.name,
         description: w.description,
+        archived: w.archivedAt ? true : undefined,
         myRole: w.myRole,
         members: w.members.map((m) => ({
           id: m.user.id,
@@ -709,12 +711,19 @@ export function hackbanMcp(user: User, base: string) {
     "update_workspace",
     {
       title: "Update workspace",
-      description: "Rename a workspace or change its description (workspace admins only).",
-      inputSchema: { workspaceId: z.string(), name: z.string().min(1).max(100).optional(), description: z.string().max(2000).optional() },
+      description:
+        "Rename a workspace, change its description, or archive/restore it (workspace admins only). Archiving hides the workspace from list_workspaces and makes its boards read-only; nothing is deleted.",
+      inputSchema: {
+        workspaceId: z.string(),
+        name: z.string().min(1).max(100).optional(),
+        description: z.string().max(2000).optional(),
+        archived: z.boolean().optional().describe("true archives the workspace, false restores it"),
+      },
       annotations: { ...write, idempotentHint: true },
     },
-    async ({ workspaceId, ...rest }) => {
-      await api.workspace.update({ id: workspaceId, ...rest });
+    async ({ workspaceId, archived, ...rest }) => {
+      if (rest.name !== undefined || rest.description !== undefined) await api.workspace.update({ id: workspaceId, ...rest });
+      if (archived !== undefined) await api.workspace.archive({ id: workspaceId, archived });
       return text({ ok: true });
     },
   );

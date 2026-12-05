@@ -34,3 +34,17 @@ test("who can read and write a board", async () => {
     assert.equal(await can(db, true), write, `write ${vis} ${m?.role} ${ws}`);
   }
 });
+
+test("boards in an archived workspace are read-only", async () => {
+  const db = {
+    board: {
+      findUnique: async () => ({
+        visibility: "workspace",
+        members: [{ role: "admin" }],
+        workspace: { archivedAt: new Date(), members: [{}] },
+      }),
+    },
+  } as unknown as Parameters<typeof requireBoard>[0];
+  assert.equal(await can(db, false), true);
+  assert.equal(await can(db, true), false);
+});

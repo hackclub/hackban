@@ -30,7 +30,17 @@ export async function requireBoard(
     (!!member && member.role !== "observer") ||
     (!member && board.visibility === "workspace" && !!wsMember);
   if (write && !canWrite) throw new TRPCError({ code: "FORBIDDEN" });
+  if (write && board.workspace.archivedAt) throw new TRPCError({ code: "FORBIDDEN", message: ARCHIVED_MESSAGE });
   return board;
+}
+
+const ARCHIVED_MESSAGE = "This workspace is archived. A workspace admin can restore it to make changes.";
+
+/** Boards can't be created in, moved to or copied into an archived workspace. */
+export async function requireActiveWorkspace(db: DB, workspaceId: string) {
+  const ws = await db.workspace.findUnique({ where: { id: workspaceId }, select: { archivedAt: true } });
+  if (!ws) throw new TRPCError({ code: "NOT_FOUND", message: "That workspace doesn't exist." });
+  if (ws.archivedAt) throw new TRPCError({ code: "BAD_REQUEST", message: ARCHIVED_MESSAGE });
 }
 
 export async function boardIdForList(db: DB, listId: string) {

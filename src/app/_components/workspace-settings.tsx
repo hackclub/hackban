@@ -19,11 +19,13 @@ export function WorkspacePage({ id, meId, page }: { id: string; meId: string; pa
   if (error) return <p className="mt-24 text-center text-[var(--color-text-subtle)]">Workspace not found, or you&apos;re not a member.</p>;
   if (!ws) return <div className="h-40 w-full animate-pulse rounded bg-[var(--color-neutral)]" />;
   const isAdmin = ws.myRole === "admin";
-  if (page === "boards") return <Boards ws={ws} />;
-  if (page === "export") return <Export ws={ws} />;
+  const banner = ws.archivedAt && <ArchivedBanner ws={ws} isAdmin={isAdmin} />;
+  if (page === "boards") return <>{banner}<Boards ws={ws} /></>;
+  if (page === "export") return <>{banner}<Export ws={ws} /></>;
   if (page === "members") {
     return (
       <>
+        {banner}
         <PageTitle sub="Workspace members can view and join all workspace-visible boards.">Members ({ws.members.length})</PageTitle>
         <Members ws={ws} meId={meId} isAdmin={isAdmin} />
       </>
@@ -31,6 +33,7 @@ export function WorkspacePage({ id, meId, page }: { id: string; meId: string; pa
   }
   return (
     <>
+      {banner}
       <PageTitle>Settings</PageTitle>
       <Identity ws={ws} isAdmin={isAdmin} />
       <hr className="my-8 border-[var(--color-border)]" />
@@ -42,6 +45,40 @@ export function WorkspacePage({ id, meId, page }: { id: string; meId: string; pa
 }
 
 type WS = RouterOutputs["workspace"]["get"];
+
+/** Archive or restore a workspace; refreshes everything that lists workspaces or their boards. */
+function useArchiveWorkspace(onDone?: (archived: boolean) => void) {
+  const utils = api.useUtils();
+  return api.workspace.archive.useMutation({
+    onSuccess: (_, { archived }) => onDone?.(archived),
+    onSettled: () =>
+      Promise.all([
+        utils.workspace.list.invalidate(),
+        utils.workspace.archived.invalidate(),
+        utils.workspace.get.invalidate(),
+        utils.board.invalidate(),
+      ]),
+  });
+}
+
+function ArchivedBanner({ ws, isAdmin }: { ws: WS; isAdmin: boolean }) {
+  const restore = useArchiveWorkspace();
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-neutral)] p-3 text-sm">
+      <Icon name="archive" className="shrink-0 text-[var(--color-text-subtle)]" />
+      <p className="min-w-0 flex-1">
+        This workspace is archived. It&apos;s hidden from your home page and its boards are read-only.
+        {!isAdmin && " Ask a workspace admin to restore it."}
+      </p>
+      {isAdmin && (
+        <Button variant="primary" disabled={restore.isPending} onClick={() => restore.mutate({ id: ws.id, archived: false })}>
+          Restore workspace
+        </Button>
+      )}
+      {restore.error && <p className="w-full text-[var(--color-danger)]">{restore.error.message}</p>}
+    </div>
+  );
+}
 
 function LogoEditor({ ws, isAdmin }: { ws: WS; isAdmin: boolean }) {
   const utils = api.useUtils();
@@ -386,7 +423,7 @@ function Boards({ ws }: { ws: WS }) {
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {!showClosed && (
+        {!showClosed && !ws.archivedAt && (
           <button
             onClick={(e) => setCreate(e.currentTarget)}
             className="group h-24 rounded-[3px] p-[2px] transition-transform hover:-translate-y-0.5 active:translate-y-0"
@@ -542,6 +579,8 @@ function Danger({ ws, meId, isAdmin }: { ws: WS; meId: string; isAdmin: boolean 
       router.push("/");
     },
   });
+  // Archiving sends you home (the workspace is gone from it); restoring stays put.
+  const archive = useArchiveWorkspace((archived) => archived && router.push("/"));
   return (
     <div className="space-y-8">
       <section>
@@ -550,6 +589,20 @@ function Danger({ ws, meId, isAdmin }: { ws: WS; meId: string; isAdmin: boolean 
         <Button onClick={() => leave.mutate({ id: ws.id, userId: meId })}>Leave {ws.name}</Button>
         {leave.error && <p className="mt-1 text-sm text-[var(--color-danger)]">{leave.error.message}</p>}
       </section>
+      {isAdmin && (
+        <section>
+          <h2 className="mb-1 font-semibold">{ws.archivedAt ? "Restore workspace" : "Archive workspace"}</h2>
+          <p className="mb-2 text-sm text-[var(--color-text-subtle)]">
+            {ws.archivedAt
+              ? "Brings the workspace back to everyone's home page and makes its boards editable again."
+              : "Hides this workspace from everyone's home page and makes its boards read-only. Nothing is deleted, and you can restore it from Closed boards or this page."}
+          </p>
+          <Button disabled={archive.isPending} onClick={() => archive.mutate({ id: ws.id, archived: !ws.archivedAt })}>
+            {ws.archivedAt ? "Restore" : "Archive"} {ws.name}
+          </Button>
+          {archive.error && <p className="mt-1 text-sm text-[var(--color-danger)]">{archive.error.message}</p>}
+        </section>
+      )}
       {isAdmin && (
         <section className="rounded-lg border border-[var(--color-danger)] p-4">
           <h2 className="mb-1 font-semibold text-[var(--color-danger)]">Delete workspace</h2>
