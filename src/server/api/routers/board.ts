@@ -475,20 +475,24 @@ export const boardRouter = createTRPCRouter({
         bgImage: true,
         closed: true,
         inviteRole: true,
-        workspace: { select: { name: true } },
+        workspace: { select: { name: true, archivedAt: true } },
         members: { where: { userId: ctx.session.user.id }, select: { role: true } },
         _count: { select: { members: true } },
       },
     });
-    if (!board || board.closed) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
-    const { members, ...rest } = board;
-    return { ...rest, alreadyMember: members.length > 0 };
+    if (!board || board.closed || board.workspace.archivedAt) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
+    const { members, workspace, ...rest } = board;
+    return { ...rest, workspace: { name: workspace.name }, alreadyMember: members.length > 0 };
   }),
 
   /** Join a board through its link, as a board-only guest. */
   joinByInvite: protectedProcedure.input(z.object({ token: z.string().min(16).max(64) })).mutation(async ({ ctx, input }) => {
-    const board = await ctx.db.board.findUnique({ where: { inviteToken: input.token }, select: { id: true, closed: true, inviteRole: true } });
-    if (!board || board.closed) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
+    const board = await ctx.db.board.findUnique({
+      where: { inviteToken: input.token },
+      select: { id: true, closed: true, inviteRole: true, workspace: { select: { archivedAt: true } } },
+    });
+    // Boards in an archived workspace are read-only, so their links don't work until it's restored.
+    if (!board || board.closed || board.workspace.archivedAt) throw new TRPCError({ code: "NOT_FOUND", message: "This invite link is invalid or has been turned off." });
     // Existing members keep their role (a link never demotes or promotes).
     await ctx.db.boardMember.upsert({
       where: { boardId_userId: { boardId: board.id, userId: ctx.session.user.id } },
@@ -505,6 +509,7 @@ export const boardRouter = createTRPCRouter({
     const board = await requireBoard(ctx.db, userId, input.id, false);
     if (!board.workspace.members[0]) throw new TRPCError({ code: "FORBIDDEN", message: "Only workspace members can join this board." });
     if (board.members[0]) return;
+    if (board.workspace.archivedAt) throw new TRPCError({ code: "FORBIDDEN", message: "This workspace is archived. A workspace admin can restore it to make changes." });
     await ctx.db.boardMember.upsert({
       where: { boardId_userId: { boardId: input.id, userId } },
       create: { boardId: input.id, userId, role: "normal" },
@@ -537,6 +542,8 @@ export const boardRouter = createTRPCRouter({
       const board = await requireBoard(ctx.db, ctx.session.user.id, input.id, false);
       const self = input.userId === ctx.session.user.id;
       if (!self && board.members[0]?.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      // You can still leave a board in an archived workspace, but not remove others from it.
+      if (!self && board.workspace.archivedAt) await requireBoard(ctx.db, ctx.session.user.id, input.id, true);
       await assertAnotherAdmin(ctx.db, input.id, input.userId);
       await ctx.db.boardMember.deleteMany({ where: { boardId: input.id, userId: input.userId } });
       await ctx.db.cardMember.deleteMany({ where: { userId: input.userId, card: { list: { boardId: input.id } } } });

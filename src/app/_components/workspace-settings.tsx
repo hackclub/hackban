@@ -595,7 +595,7 @@ function Danger({ ws, meId, isAdmin }: { ws: WS; meId: string; isAdmin: boolean 
           <p className="mb-2 text-sm text-[var(--color-text-subtle)]">
             {ws.archivedAt
               ? "Brings the workspace back to everyone's home page and makes its boards editable again."
-              : `Hides this workspace from everyone's home page and makes its ${ws.boards.length} boards read-only. Nothing is deleted, and you can restore it from Closed boards or this page.`}
+              : "Hides this workspace from everyone's home page and makes its boards read-only. Nothing is deleted, and you can restore it from Closed boards or this page."}
           </p>
           <Button disabled={archive.isPending} onClick={() => archive.mutate({ id: ws.id, archived: !ws.archivedAt })}>
             {ws.archivedAt ? "Restore" : "Archive"} {ws.name}

@@ -407,7 +407,8 @@ export function ClosedBoards() {
   const reopen = api.board.update.useMutation({ onSuccess: () => utils.board.closed.invalidate() });
   const del = api.board.delete.useMutation({ onSuccess: () => utils.board.closed.invalidate() });
   const restore = api.workspace.archive.useMutation({
-    onSettled: () => Promise.all([utils.workspace.archived.invalidate(), utils.workspace.list.invalidate(), utils.board.invalidate()]),
+    onSettled: () =>
+      Promise.all([utils.workspace.archived.invalidate(), utils.workspace.list.invalidate(), utils.workspace.get.invalidate(), utils.board.invalidate()]),
   });
   return (
     <main className="mx-auto w-full max-w-[760px] px-4 py-10">
