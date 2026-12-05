@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { api } from "~/trpc/react";
 
 import { CreateBoardPopover } from "./create-board";
+import { setStarredCache } from "./starred";
 import {
   BOARD_COLORS,
   BOARD_GRADIENTS,
@@ -57,8 +58,7 @@ export function BoardTile({ b, children }: { b: Tile; children?: React.ReactNode
       utils.workspace.list.setData(undefined, (ws) => ws?.map((w) => ({ ...w, boards: w.boards.map(flip) })));
       utils.board.recent.setData(undefined, (r) => r?.map(flip));
       utils.board.guestBoards.setData(undefined, (g) => g?.map(flip));
-      // Unstarring drops the tile from the Starred section right away; starring adds it on refetch.
-      if (!starred) utils.board.starred.setData(undefined, (s) => s?.filter((x) => x.id !== id));
+      setStarredCache(utils, b, starred);
     },
     onSettled: refresh,
   });

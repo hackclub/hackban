@@ -1,6 +1,7 @@
 // What's new in Hackban, newest first. Add an entry for every user-facing update or change.
 // `id` must be unique; the header shows a dot until the viewer has seen the newest one.
 export const ANNOUNCEMENTS: { id: string; date: string; title: string; body: string }[] = [
+  { id: "instant-stars", date: "2026-12-06", title: "Stars show right away", body: "Starring a board now adds it to Starred boards on the home page and in the header immediately, instead of only after reloading the page, and closing a board from its tile now drops it from Recently viewed right away too." },
   { id: "archive-workspace", date: "2026-12-05", title: "Archive workspaces", body: "Workspace admins can archive a workspace from its settings, which hides it from everyone's home page and makes its boards read-only without deleting anything, and restore it later from Closed boards or the workspace's own pages." },
   { id: "guest-board-stars", date: "2026-12-05", title: "Star guest boards", body: "Boards you're a guest on, in workspaces you're not a member of, now show up under Starred boards on the home page and in the header's Starred menu once you star them." },
   { id: "cover-text-contrast", date: "2026-12-03", title: "Readable cover titles", body: "Card titles on a full color cover now switch between dark and white text to stand out against the cover, and the Dark Reader extension no longer re-colors Hackban, which has its own dark theme." },

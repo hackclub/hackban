@@ -73,10 +73,13 @@ export const createQueryClient = () => {
     onMutate: () => {
       void client.cancelBoardData();
     },
-    onSettled: () => {
-      // The settling mutation still counts as in flight here; check after.
-      setTimeout(() => client.flushDeferred(), 0);
-    },
+  });
+  // Flush once a mutation has really finished. Its own `onSettled` runs (and
+  // is awaited) before it leaves "pending", so invalidations it makes there
+  // are deferred; flushing on the cache's `onSettled` would come too early
+  // when that callback awaits other work, and they'd never run.
+  mutationCache.subscribe((e) => {
+    if (e.type === "updated" && (e.action.type === "success" || e.action.type === "error")) client.flushDeferred();
   });
   const client: SyncedQueryClient = new SyncedQueryClient({
     mutationCache,
