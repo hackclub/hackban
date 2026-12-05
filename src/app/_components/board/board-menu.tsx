@@ -454,6 +454,7 @@ function MoveBoard({ board, onDone }: { board: BoardData; onDone: () => void }) 
     onSuccess: () => {
       void utils.board.get.invalidate({ id: board.id });
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
       void utils.workspace.get.invalidate();
       onDone();
     },
@@ -502,6 +503,7 @@ function CloseBoard({ board }: { board: BoardData }) {
   const update = api.board.update.useMutation({
     onSuccess: () => {
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
       router.push("/");
     },
   });

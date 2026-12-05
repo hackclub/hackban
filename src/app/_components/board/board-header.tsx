@@ -49,6 +49,7 @@ export function BoardHeader({
     onSettled: () => {
       void utils.board.get.invalidate({ id: board.id });
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
     },
   });
   const star = api.board.star.useMutation({

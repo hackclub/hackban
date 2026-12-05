@@ -110,6 +110,7 @@ function Identity({ ws, isAdmin }: { ws: WS; isAdmin: boolean }) {
       setEditing(false);
       void utils.workspace.get.invalidate({ id: ws.id });
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
     },
   });
   return (
@@ -161,6 +162,7 @@ function Members({ ws, meId, isAdmin }: { ws: WS; meId: string; isAdmin: boolean
   const inv = () => {
     void utils.workspace.get.invalidate({ id: ws.id });
     void utils.workspace.list.invalidate();
+    void utils.board.starred.invalidate();
   };
   const { data: found } = api.board.searchUsers.useQuery({ q }, { enabled: q.length >= 2 });
   const add = api.workspace.addMember.useMutation({ onSuccess: inv });
@@ -265,6 +267,7 @@ function LinkGhost({ wsId, ghost }: { wsId: string; ghost: { id: string; name: s
       pop.close();
       void utils.workspace.get.invalidate({ id: wsId });
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
     },
   });
   const close = () => {
@@ -528,12 +531,14 @@ function Danger({ ws, meId, isAdmin }: { ws: WS; meId: string; isAdmin: boolean 
   const del = api.workspace.delete.useMutation({
     onSuccess: () => {
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
       router.push("/");
     },
   });
   const leave = api.workspace.removeMember.useMutation({
     onSuccess: () => {
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
       router.push("/");
     },
   });

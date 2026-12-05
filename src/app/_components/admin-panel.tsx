@@ -205,6 +205,7 @@ function Workspaces() {
     onSuccess: () => {
       void utils.admin.workspaces.invalidate();
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
     },
   });
   return (
