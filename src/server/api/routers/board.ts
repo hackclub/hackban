@@ -341,6 +341,28 @@ export const boardRouter = createTRPCRouter({
       }
     }),
 
+  /**
+   * Every board I've starred and can still open, including guest boards in
+   * workspaces I'm not a member of (workspace.list only covers my workspaces).
+   */
+  starred: protectedProcedure.query(async ({ ctx }) => {
+    const userId = ctx.session.user.id;
+    const boards = await ctx.db.board.findMany({
+      where: {
+        closed: false,
+        stars: { some: { userId } },
+        OR: [
+          { members: { some: { userId } } },
+          { visibility: "public" },
+          { visibility: "workspace", workspace: { members: { some: { userId } } } },
+        ],
+      },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, background: true, bgImage: true, workspace: { select: { id: true, name: true } } },
+    });
+    return boards.map((b) => ({ ...b, starred: true }));
+  }),
+
   recent: protectedProcedure.query(async ({ ctx }) => {
     const rows = await ctx.db.boardMember.findMany({
       where: { userId: ctx.session.user.id, lastViewed: { not: null }, board: { closed: false } },

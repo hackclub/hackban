@@ -49,11 +49,12 @@ export function BoardHeader({
     onSettled: () => {
       void utils.board.get.invalidate({ id: board.id });
       void utils.workspace.list.invalidate();
+      void utils.board.starred.invalidate();
     },
   });
   const star = api.board.star.useMutation({
     onMutate: ({ starred }) => utils.board.get.setData({ id: board.id }, (b) => b && { ...b, starred }),
-    onSettled: () => utils.workspace.list.invalidate(),
+    onSettled: () => Promise.all([utils.workspace.list.invalidate(), utils.board.starred.invalidate(), utils.board.guestBoards.invalidate()]),
   });
   const join = api.board.join.useMutation({ onSettled: () => utils.board.get.invalidate({ id: board.id }) });
   const v = VIS[board.visibility as keyof typeof VIS] ?? VIS.workspace;
