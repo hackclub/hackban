@@ -40,15 +40,25 @@ export function BoardTile({ b, children }: { b: Tile; children?: React.ReactNode
       utils.workspace.list.invalidate(),
       utils.board.recent.invalidate(),
       utils.board.guestBoards.invalidate(),
+      utils.board.starred.invalidate(),
       utils.workspace.get.invalidate(),
       utils.board.get.invalidate({ id: b.id }),
     ]);
   const star = api.board.star.useMutation({
     onMutate: async ({ id, starred }) => {
-      await Promise.all([utils.workspace.list.cancel(), utils.board.recent.cancel(), utils.workspace.get.cancel()]);
+      await Promise.all([
+        utils.workspace.list.cancel(),
+        utils.board.recent.cancel(),
+        utils.board.guestBoards.cancel(),
+        utils.board.starred.cancel(),
+        utils.workspace.get.cancel(),
+      ]);
       const flip = <T extends { id: string }>(x: T) => (x.id === id ? { ...x, starred } : x);
       utils.workspace.list.setData(undefined, (ws) => ws?.map((w) => ({ ...w, boards: w.boards.map(flip) })));
       utils.board.recent.setData(undefined, (r) => r?.map(flip));
+      utils.board.guestBoards.setData(undefined, (g) => g?.map(flip));
+      // Unstarring drops the tile from the Starred section right away; starring adds it on refetch.
+      if (!starred) utils.board.starred.setData(undefined, (s) => s?.filter((x) => x.id !== id));
     },
     onSettled: refresh,
   });
@@ -258,7 +268,7 @@ export function Home() {
       void utils.workspace.list.invalidate();
     },
   });
-  const starred = workspaces?.flatMap((w) => w.boards.filter((b) => b.starred)) ?? [];
+  const { data: starred = [] } = api.board.starred.useQuery();
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] gap-8 px-4 pt-10 pb-16">

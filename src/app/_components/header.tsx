@@ -179,8 +179,7 @@ function RecentBoards({ onPick }: { onPick: () => void }) {
 }
 
 function StarredBoards({ onPick }: { onPick: () => void }) {
-  const { data } = api.workspace.list.useQuery();
-  const boards = data?.flatMap((w) => w.boards.filter((b) => b.starred).map((b) => ({ ...b, workspace: { name: w.name } }))) ?? [];
+  const { data: boards = [] } = api.board.starred.useQuery();
   if (!boards.length) return <p className="py-2 text-sm text-[var(--color-text-subtlest)]">Star important boards to access them quickly and easily.</p>;
   return <>{boards.map((b) => <BoardRow key={b.id} b={b} onPick={onPick} />)}</>;
 }
