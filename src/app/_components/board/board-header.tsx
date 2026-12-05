@@ -6,6 +6,7 @@ import { sortLabels } from "~/lib/labels";
 import { api } from "~/trpc/react";
 
 import { Avatar, Icon, Popover, inputCls, labelStyle, usePopoverState } from "../ui";
+import { setStarredCache } from "../starred";
 import { MemberAvatars, ShareDialog } from "./members";
 import { filterActive, type BoardData, type BoardViewMode, type Filters } from "./types";
 
@@ -53,7 +54,14 @@ export function BoardHeader({
     },
   });
   const star = api.board.star.useMutation({
-    onMutate: ({ starred }) => utils.board.get.setData({ id: board.id }, (b) => b && { ...b, starred }),
+    onMutate: async ({ starred }) => {
+      await utils.board.starred.cancel();
+      utils.board.get.setData({ id: board.id }, (b) => b && { ...b, starred });
+      // Closed boards and archived workspaces' boards aren't listed under Starred.
+      if (!board.closed && !board.workspaceArchived) {
+        setStarredCache(utils, { ...board, workspace: { id: board.workspace.id, name: board.workspace.name } }, starred);
+      }
+    },
     onSettled: () => Promise.all([utils.workspace.list.invalidate(), utils.board.starred.invalidate(), utils.board.guestBoards.invalidate()]),
   });
   const join = api.board.join.useMutation({ onSettled: () => utils.board.get.invalidate({ id: board.id }) });
