@@ -29,6 +29,8 @@ export function hackbanMcp(user: User, base: string) {
   // Site-admin powers stay in the browser; connected apps act as a regular member.
   const api = createCaller({ db, session: { user: { ...user, isAdmin: false, canImport: false }, expires: "" }, headers: new Headers(), clientId: undefined, tzOffset: 0 });
   const abs = (u: string) => (u.startsWith("/") ? base + u : u);
+  // Uploaded avatars are stored as relative URLs, Slack ones as absolute.
+  const avatar = (u: string | null) => (u ? abs(u) : null);
 
   const server = new McpServer(
     { name: "hackban", title: "Hackban", version: "1.0.0" },
@@ -42,8 +44,8 @@ export function hackbanMcp(user: User, base: string) {
   );
 
   server.registerTool("whoami", { title: "Who am I", description: "The Hackban user this connection acts as.", annotations: read }, async () => {
-    const { id, name, email, username } = await api.me.profile();
-    return text({ id, name, email, username });
+    const { id, name, email, username, image } = await api.me.profile();
+    return text({ id, name, email, username, image: avatar(image) });
   });
 
   server.registerTool(
@@ -98,6 +100,7 @@ export function hackbanMcp(user: User, base: string) {
           id: m.user.id,
           name: m.user.name,
           username: m.user.username,
+          image: avatar(m.user.image),
           role: m.role,
           pending: m.user.isGhost ? (m.user.invitedEmail ? "invited, hasn't logged in" : "imported from Trello") : undefined,
         })),
@@ -121,6 +124,7 @@ export function hackbanMcp(user: User, base: string) {
             dueComplete: c.dueComplete || undefined,
             labels: c.labels.length ? sortCardLabels(c.labels).map(({ label }) => label.name || label.color) : undefined,
             members: c.members.length ? c.members.map(({ user }) => user.name) : undefined,
+            memberIds: c.members.length ? c.members.map(({ user }) => user.id) : undefined,
             checklist: c.checkTotal ? `${c.checkDone}/${c.checkTotal}` : undefined,
             comments: c._count.comments || undefined,
           })),
@@ -147,7 +151,7 @@ export function hackbanMcp(user: User, base: string) {
         recurrence: c.recurrence,
         archived: c.closed,
         labels: sortCardLabels(c.labels).map(({ label }) => ({ id: label.id, name: label.name, color: label.color })),
-        members: c.members.map(({ user }) => ({ id: user.id, name: user.name })),
+        members: c.members.map(({ user }) => ({ id: user.id, name: user.name, image: avatar(user.image) })),
         checklists: c.checklists.map((cl) => ({
           id: cl.id,
           name: cl.name,
