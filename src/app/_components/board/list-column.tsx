@@ -23,6 +23,7 @@ export const SortableCard = memo(function SortableCard({
   boardId,
   onOpen,
   onQuickEdit,
+  onQuickLabels,
   onHover,
   hidden,
   readOnly,
@@ -31,12 +32,14 @@ export const SortableCard = memo(function SortableCard({
   boardId: string;
   onOpen: (id: string) => void;
   onQuickEdit: (card: CardData, el: HTMLElement) => void;
+  onQuickLabels: (card: CardData, el: HTMLElement) => void;
   onHover: (id: string | null) => void;
   hidden: boolean;
   readOnly: boolean;
 }) {
   const open = useCallback(() => onOpen(card.id), [onOpen, card.id]);
   const quickEdit = useCallback((el: HTMLElement) => onQuickEdit(card, el), [onQuickEdit, card]);
+  const quickLabels = useCallback((el: HTMLElement) => onQuickLabels(card, el), [onQuickLabels, card]);
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: `card:${card.id}`,
     data: { type: "card", card },
@@ -58,7 +61,7 @@ export const SortableCard = memo(function SortableCard({
       onMouseLeave={() => onHover(null)}
       className={`outline-none ${appear ? "animate-pop-in" : ""}`}
     >
-      <CardFront card={card} boardId={boardId} dragging={isDragging} onOpen={open} onQuickEdit={readOnly ? undefined : quickEdit} readOnly={readOnly} />
+      <CardFront card={card} boardId={boardId} dragging={isDragging} onOpen={open} onQuickEdit={readOnly ? undefined : quickEdit} onLabels={readOnly ? undefined : quickLabels} readOnly={readOnly} />
     </div>
   );
 });
@@ -70,6 +73,7 @@ export const ListColumn = memo(function ListColumn({
   isVisible,
   onOpenCard,
   onQuickEdit,
+  onQuickLabels,
   onHoverCard,
   composerAt,
   onComposer,
@@ -81,6 +85,7 @@ export const ListColumn = memo(function ListColumn({
   isVisible: (c: CardData) => boolean;
   onOpenCard: (id: string) => void;
   onQuickEdit: (card: CardData, el: HTMLElement) => void;
+  onQuickLabels: (card: CardData, el: HTMLElement) => void;
   onHoverCard: (id: string | null) => void;
   composerAt: "top" | "bottom" | null;
   onComposer: (listId: string, where: "top" | "bottom" | null) => void;
@@ -172,6 +177,7 @@ export const ListColumn = memo(function ListColumn({
               hidden={!isVisible(c)}
               onOpen={onOpenCard}
               onQuickEdit={onQuickEdit}
+              onQuickLabels={onQuickLabels}
               onHover={onHoverCard}
               readOnly={readOnly}
             />

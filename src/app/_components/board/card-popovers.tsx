@@ -169,13 +169,14 @@ function MembersPane({ card, board }: { card: CardDetail; board: BoardData }) {
   );
 }
 
-function LabelsPane({ card, board }: { card: CardDetail; board: BoardData }) {
+/** Toggle a label on a card, instantly on the card front and (if open) the card back. */
+function useToggleLabel(cardId: string, board: BoardData) {
   const utils = api.useUtils();
-  const inv = useCardInvalidate(card.id, board.id);
-  const toggle = api.card.toggleLabel.useMutation({
+  const inv = useCardInvalidate(cardId, board.id);
+  return api.card.toggleLabel.useMutation({
     onMutate: ({ labelId, on }) => {
       const label = board.labels.find((l) => l.id === labelId)!;
-      utils.card.get.setData({ id: card.id }, (c) =>
+      utils.card.get.setData({ id: cardId }, (c) =>
         c && { ...c, labels: on ? [...c.labels, { cardId: c.id, labelId, label }] : c.labels.filter((l) => l.labelId !== labelId) },
       );
       utils.board.get.setData({ id: board.id }, (b) =>
@@ -183,14 +184,29 @@ function LabelsPane({ card, board }: { card: CardDetail; board: BoardData }) {
           ...b,
           lists: b.lists.map((l) => ({
             ...l,
-            cards: l.cards.map((c) => (c.id !== card.id ? c : { ...c, labels: on ? [...c.labels, { cardId: c.id, labelId, label }] : c.labels.filter((x) => x.labelId !== labelId) })),
+            cards: l.cards.map((c) => (c.id !== cardId ? c : { ...c, labels: on ? [...c.labels, { cardId: c.id, labelId, label }] : c.labels.filter((x) => x.labelId !== labelId) })),
           })),
         },
       );
     },
     onSettled: inv,
   });
+}
+
+function LabelsPane({ card, board }: { card: CardDetail; board: BoardData }) {
+  const toggle = useToggleLabel(card.id, board);
   return <Labels board={board} selected={card.labels.map((l) => l.labelId)} onPick={(labelId, on) => toggle.mutate({ id: card.id, labelId, on })} />;
+}
+
+/** The labels menu opened straight from a card front's hover button. */
+export function QuickLabels({ cardId, anchor, board, onClose }: { cardId: string; anchor: HTMLElement; board: BoardData; onClose: () => void }) {
+  const toggle = useToggleLabel(cardId, board);
+  const card = board.lists.flatMap((l) => l.cards).find((c) => c.id === cardId);
+  return (
+    <Popover anchor={{ el: anchor }} open={!!card} onClose={onClose} title="Labels">
+      {card && <Labels board={board} selected={card.labels.map((l) => l.labelId)} onPick={(labelId, on) => toggle.mutate({ id: cardId, labelId, on })} />}
+    </Popover>
+  );
 }
 
 function ChecklistPane({ card, board }: { card: CardDetail; board: BoardData }) {

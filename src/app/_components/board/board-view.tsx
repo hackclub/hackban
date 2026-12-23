@@ -43,6 +43,7 @@ import { CardFront, REPEAT_SHOW_DONE_MS } from "./card-front";
 import { CardModal } from "./card-modal";
 import { ListColumn, ListComposer } from "./list-column";
 import { flowPlan, memberPatch, realIds, usePatchCard, withFlow } from "./optimistic";
+import { QuickLabels } from "./card-popovers";
 import { QuickEdit } from "./quick-edit";
 import {
   cardMatches,
@@ -557,6 +558,11 @@ export function BoardView({
       setQuick({ card, rect: el.getBoundingClientRect() }),
     [],
   );
+  const [quickLabels, setQuickLabels] = useState<{ cardId: string; el: HTMLElement } | null>(null);
+  const onQuickLabels = useCallback(
+    (card: CardData, el: HTMLElement) => setQuickLabels({ cardId: card.id, el }),
+    [],
+  );
   const onHoverCard = useCallback((id: string | null) => {
     hovered.current = id;
   }, []);
@@ -655,6 +661,7 @@ export function BoardView({
                         isVisible={isVisible}
                         onOpenCard={open}
                         onQuickEdit={onQuickEdit}
+                        onQuickLabels={onQuickLabels}
                         onHoverCard={onHoverCard}
                         composerAt={
                           composer?.listId === l.id ? composer.where : null
@@ -747,6 +754,14 @@ export function BoardView({
               setQuick(null);
               open(quick.card.id);
             }}
+          />
+        )}
+        {quickLabels && board && (
+          <QuickLabels
+            cardId={quickLabels.cardId}
+            anchor={quickLabels.el}
+            board={board}
+            onClose={() => setQuickLabels(null)}
           />
         )}
         <CardModal
