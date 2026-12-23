@@ -198,15 +198,11 @@ function LabelsPane({ card, board }: { card: CardDetail; board: BoardData }) {
   return <Labels board={board} selected={card.labels.map((l) => l.labelId)} onPick={(labelId, on) => toggle.mutate({ id: card.id, labelId, on })} />;
 }
 
-/** The labels menu opened straight from a card front's hover button. */
-export function QuickLabels({ cardId, anchor, board, onClose }: { cardId: string; anchor: HTMLElement; board: BoardData; onClose: () => void }) {
-  const toggle = useToggleLabel(cardId, board);
-  const card = board.lists.flatMap((l) => l.cards).find((c) => c.id === cardId);
-  return (
-    <Popover anchor={{ el: anchor }} open={!!card} onClose={onClose} title="Labels">
-      {card && <Labels board={board} selected={card.labels.map((l) => l.labelId)} onPick={(labelId, on) => toggle.mutate({ id: cardId, labelId, on })} />}
-    </Popover>
-  );
+/** A card popover (labels, members, dates) opened straight from a card front's hover buttons. */
+export function QuickCardPopover({ kind, cardId, anchor, board, onClose }: { kind: PopKind; cardId: string; anchor: HTMLElement; board: BoardData; onClose: () => void }) {
+  const { data: detail } = api.card.get.useQuery({ id: cardId });
+  if (!detail) return null;
+  return <CardPopover kind={kind} anchor={{ el: anchor }} onClose={onClose} card={detail} board={board} />;
 }
 
 function ChecklistPane({ card, board }: { card: CardDetail; board: BoardData }) {

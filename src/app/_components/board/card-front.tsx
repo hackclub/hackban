@@ -45,6 +45,13 @@ function useLabelsExpanded() {
   return [v, toggle] as const;
 }
 
+export type QuickKind = "labels" | "members" | "dates";
+const QUICK_BUTTONS: [QuickKind, string, string][] = [
+  ["labels", "label", "Edit labels"],
+  ["members", "user", "Assign members"],
+  ["dates", "clock", "Set due date"],
+];
+
 export const CardFront = memo(function CardFront({
   card,
   boardId,
@@ -52,7 +59,7 @@ export const CardFront = memo(function CardFront({
   overlay,
   onOpen,
   onQuickEdit,
-  onLabels,
+  onQuick,
   readOnly = false,
 }: {
   card: CardData;
@@ -61,8 +68,8 @@ export const CardFront = memo(function CardFront({
   overlay?: boolean;
   onOpen?: () => void;
   onQuickEdit?: (el: HTMLElement) => void;
-  /** Shows a hover button that opens the labels menu, anchored to it. */
-  onLabels?: (el: HTMLElement) => void;
+  /** Shows hover buttons that open the labels, members or dates menu, anchored to the button. */
+  onQuick?: (kind: QuickKind, el: HTMLElement) => void;
   /** Observers: no complete/due toggles. */
   readOnly?: boolean;
 }) {
@@ -105,21 +112,26 @@ export const CardFront = memo(function CardFront({
     : overlay
       ? ""
       : "hover:outline-2 hover:outline-[var(--color-focus)]";
-  const labelButton =
-    onLabels && !overlay && !dragging && !readOnly ? (
-      <button
-        type="button"
-        aria-label="Edit labels"
-        title="Edit labels"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation();
-          onLabels(e.currentTarget);
-        }}
-        className="absolute top-1 right-1 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-surface)] text-[var(--color-text-subtle)] opacity-0 shadow-[var(--shadow-card)] transition-opacity duration-150 group-hover:opacity-100 hover:text-[var(--color-text)] focus-visible:opacity-100"
-      >
-        <Icon name="label" size={14} />
-      </button>
+  const quickButtons =
+    onQuick && !overlay && !dragging && !readOnly ? (
+      <div className="absolute top-1 right-1 z-10 flex gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+        {QUICK_BUTTONS.map(([kind, icon, label]) => (
+          <button
+            key={kind}
+            type="button"
+            aria-label={label}
+            title={label}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuick(kind, e.currentTarget);
+            }}
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-surface)] text-[var(--color-text-subtle)] shadow-[var(--shadow-card)] hover:text-[var(--color-text)]"
+          >
+            <Icon name={icon} size={14} />
+          </button>
+        ))}
+      </div>
     ) : null;
 
 
@@ -140,7 +152,7 @@ export const CardFront = memo(function CardFront({
             : coverStyle(card.coverColor!)
         }
       >
-        {labelButton}
+        {quickButtons}
         <div
           className={`flex min-h-[56px] items-end p-3 ${card.coverUrl ? "bg-gradient-to-t from-black/60 to-transparent pt-16 text-white" : ""}`}
         >
@@ -156,7 +168,7 @@ export const CardFront = memo(function CardFront({
       onContextMenu={onContextMenu}
       className={`group relative cursor-pointer overflow-hidden rounded-lg bg-[var(--color-surface)] shadow-[var(--shadow-card)] ${state}`}
     >
-      {labelButton}
+      {quickButtons}
       {card.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img

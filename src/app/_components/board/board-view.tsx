@@ -39,11 +39,11 @@ import { BoardMenu } from "./board-menu";
 import { TableView } from "./board-views";
 import { BoardCtx } from "./members";
 import { confetti } from "../confetti";
-import { CardFront, REPEAT_SHOW_DONE_MS } from "./card-front";
+import { CardFront, REPEAT_SHOW_DONE_MS, type QuickKind } from "./card-front";
 import { CardModal } from "./card-modal";
 import { ListColumn, ListComposer } from "./list-column";
 import { flowPlan, memberPatch, realIds, usePatchCard, withFlow } from "./optimistic";
-import { QuickLabels } from "./card-popovers";
+import { QuickCardPopover } from "./card-popovers";
 import { QuickEdit } from "./quick-edit";
 import {
   cardMatches,
@@ -558,9 +558,9 @@ export function BoardView({
       setQuick({ card, rect: el.getBoundingClientRect() }),
     [],
   );
-  const [quickLabels, setQuickLabels] = useState<{ cardId: string; el: HTMLElement } | null>(null);
-  const onQuickLabels = useCallback(
-    (card: CardData, el: HTMLElement) => setQuickLabels({ cardId: card.id, el }),
+  const [quickPop, setQuickPop] = useState<{ cardId: string; kind: QuickKind; el: HTMLElement } | null>(null);
+  const onQuickPop = useCallback(
+    (card: CardData, kind: QuickKind, el: HTMLElement) => setQuickPop({ cardId: card.id, kind, el }),
     [],
   );
   const onHoverCard = useCallback((id: string | null) => {
@@ -661,7 +661,7 @@ export function BoardView({
                         isVisible={isVisible}
                         onOpenCard={open}
                         onQuickEdit={onQuickEdit}
-                        onQuickLabels={onQuickLabels}
+                        onQuickPop={onQuickPop}
                         onHoverCard={onHoverCard}
                         composerAt={
                           composer?.listId === l.id ? composer.where : null
@@ -756,12 +756,14 @@ export function BoardView({
             }}
           />
         )}
-        {quickLabels && board && (
-          <QuickLabels
-            cardId={quickLabels.cardId}
-            anchor={quickLabels.el}
+        {quickPop && board && (
+          <QuickCardPopover
+            key={`${quickPop.cardId}:${quickPop.kind}`}
+            kind={quickPop.kind}
+            cardId={quickPop.cardId}
+            anchor={quickPop.el}
             board={board}
-            onClose={() => setQuickLabels(null)}
+            onClose={() => setQuickPop(null)}
           />
         )}
         <CardModal

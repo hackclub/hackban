@@ -13,7 +13,7 @@ import { AutoTextarea, Button, IconButton, Icon, MenuItem, MenuSep, Popover, inp
 import { rememberLocal, shouldAppear } from "./appear";
 import { AssignSuggestion } from "./assign-suggestion";
 import { Labels } from "./board-menu";
-import { CardFront } from "./card-front";
+import { CardFront, type QuickKind } from "./card-front";
 import { COVER_COLORS } from "./card-popovers";
 import { realIds } from "./optimistic";
 import { SORTS, sortCards, type BoardData, type CardData, type ListData } from "./types";
@@ -23,7 +23,7 @@ export const SortableCard = memo(function SortableCard({
   boardId,
   onOpen,
   onQuickEdit,
-  onQuickLabels,
+  onQuickPop,
   onHover,
   hidden,
   readOnly,
@@ -32,14 +32,14 @@ export const SortableCard = memo(function SortableCard({
   boardId: string;
   onOpen: (id: string) => void;
   onQuickEdit: (card: CardData, el: HTMLElement) => void;
-  onQuickLabels: (card: CardData, el: HTMLElement) => void;
+  onQuickPop: (card: CardData, kind: QuickKind, el: HTMLElement) => void;
   onHover: (id: string | null) => void;
   hidden: boolean;
   readOnly: boolean;
 }) {
   const open = useCallback(() => onOpen(card.id), [onOpen, card.id]);
   const quickEdit = useCallback((el: HTMLElement) => onQuickEdit(card, el), [onQuickEdit, card]);
-  const quickLabels = useCallback((el: HTMLElement) => onQuickLabels(card, el), [onQuickLabels, card]);
+  const quickPop = useCallback((kind: QuickKind, el: HTMLElement) => onQuickPop(card, kind, el), [onQuickPop, card]);
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: `card:${card.id}`,
     data: { type: "card", card },
@@ -61,7 +61,7 @@ export const SortableCard = memo(function SortableCard({
       onMouseLeave={() => onHover(null)}
       className={`outline-none ${appear ? "animate-pop-in" : ""}`}
     >
-      <CardFront card={card} boardId={boardId} dragging={isDragging} onOpen={open} onQuickEdit={readOnly ? undefined : quickEdit} onLabels={readOnly ? undefined : quickLabels} readOnly={readOnly} />
+      <CardFront card={card} boardId={boardId} dragging={isDragging} onOpen={open} onQuickEdit={readOnly ? undefined : quickEdit} onQuick={readOnly ? undefined : quickPop} readOnly={readOnly} />
     </div>
   );
 });
@@ -73,7 +73,7 @@ export const ListColumn = memo(function ListColumn({
   isVisible,
   onOpenCard,
   onQuickEdit,
-  onQuickLabels,
+  onQuickPop,
   onHoverCard,
   composerAt,
   onComposer,
@@ -85,7 +85,7 @@ export const ListColumn = memo(function ListColumn({
   isVisible: (c: CardData) => boolean;
   onOpenCard: (id: string) => void;
   onQuickEdit: (card: CardData, el: HTMLElement) => void;
-  onQuickLabels: (card: CardData, el: HTMLElement) => void;
+  onQuickPop: (card: CardData, kind: QuickKind, el: HTMLElement) => void;
   onHoverCard: (id: string | null) => void;
   composerAt: "top" | "bottom" | null;
   onComposer: (listId: string, where: "top" | "bottom" | null) => void;
@@ -177,7 +177,7 @@ export const ListColumn = memo(function ListColumn({
               hidden={!isVisible(c)}
               onOpen={onOpenCard}
               onQuickEdit={onQuickEdit}
-              onQuickLabels={onQuickLabels}
+              onQuickPop={onQuickPop}
               onHover={onHoverCard}
               readOnly={readOnly}
             />
