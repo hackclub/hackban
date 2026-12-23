@@ -684,7 +684,7 @@ export function hackbanMcp(user: User, base: string) {
 
   server.registerTool(
     "get_workspace",
-    { title: "Get workspace", description: "A workspace's members (with IDs and roles) and boards, including closed ones.", inputSchema: { workspaceId: z.string() }, annotations: read },
+    { title: "Get workspace", description: "A workspace's members (with IDs and roles) and boards, including closed ones, in the workspace's board order.", inputSchema: { workspaceId: z.string() }, annotations: read },
     async ({ workspaceId }) => {
       const w = await api.workspace.get({ id: workspaceId });
       return text({
@@ -702,6 +702,23 @@ export function hackbanMcp(user: User, base: string) {
         })),
         boards: w.boards.map((b) => ({ id: b.id, name: b.name, visibility: b.visibility, archived: b.closed, url: `${base}/b/${b.id}` })),
       });
+    },
+  );
+
+  server.registerTool(
+    "move_board_in_workspace",
+    {
+      title: "Reorder board",
+      description: "Change a board's place in its workspace's board order (the order every member sees on the home page).",
+      inputSchema: {
+        boardId: z.string(),
+        afterBoardId: z.string().nullable().describe("Place after this board in the same workspace; null = first"),
+      },
+      annotations: write,
+    },
+    async ({ boardId, afterBoardId }) => {
+      await api.workspace.moveBoard({ id: boardId, afterId: afterBoardId });
+      return text({ ok: true });
     },
   );
 

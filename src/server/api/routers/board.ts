@@ -226,7 +226,8 @@ export const boardRouter = createTRPCRouter({
       // Neither end may be archived: its boards are read-only.
       await requireActiveWorkspace(ctx.db, board.workspaceId);
       await requireActiveWorkspace(ctx.db, input.workspaceId);
-      await ctx.db.board.update({ where: { id: input.id }, data: { workspaceId: input.workspaceId } });
+      // pos is per workspace: start over at the end of the new one.
+      await ctx.db.board.update({ where: { id: input.id }, data: { workspaceId: input.workspaceId, pos: null } });
       logActivity(ctx.db, {
         boardId: input.id,
         actorId: userId,

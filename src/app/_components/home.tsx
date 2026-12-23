@@ -1,9 +1,12 @@
 "use client";
 
+import { closestCenter, DndContext, type DragEndEvent, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { arrayMove, rectSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api } from "~/trpc/react";
 
@@ -346,15 +349,14 @@ export function Home() {
                 Settings
               </Link>
             </div>
-            <motion.div layout className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {w.boards.map((b) => <BoardTile key={b.id} b={b} />)}
+            <SortableBoards workspaceId={w.id} boards={w.boards}>
               <button
                 onClick={(e) => setCreateFor({ el: e.currentTarget, ws: w.id })}
                 className="h-24 rounded-[3px] bg-[var(--color-neutral)] text-sm text-[var(--color-text-subtle)] transition-colors hover:bg-[var(--color-neutral-hover)]"
               >
                 Create new board
               </button>
-            </motion.div>
+            </SortableBoards>
           </motion.section>
         ))}
         {!workspaces && <div className="h-40 animate-pulse rounded bg-[var(--color-neutral)]" />}
@@ -384,6 +386,78 @@ export function Home() {
         workspaceId={createFor?.ws}
         onClose={() => setCreateFor(null)}
       />
+    </div>
+  );
+}
+
+/**
+ * A workspace's board grid on the home page. Drag a tile to reorder; the order
+ * is saved for the whole workspace. `children` go after the tiles, unsortable.
+ */
+function SortableBoards({ workspaceId, boards, children }: { workspaceId: string; boards: Tile[]; children: React.ReactNode }) {
+  const utils = api.useUtils();
+  const moveBoard = api.workspace.moveBoard.useMutation({
+    onSettled: () => Promise.all([utils.workspace.list.invalidate(), utils.workspace.get.invalidate({ id: workspaceId })]),
+  });
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+  );
+  // A drag ends with a click on the tile's link; swallow it so dropping doesn't open the board.
+  const dragging = useRef(false);
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setTimeout(() => (dragging.current = false));
+    if (!over || active.id === over.id) return;
+    const ids = boards.map((b) => b.id);
+    const from = ids.indexOf(String(active.id));
+    const to = ids.indexOf(String(over.id));
+    if (from === -1 || to === -1) return;
+    const next = arrayMove(ids, from, to);
+    const rank = new Map(next.map((id, i) => [id, i]));
+    const at = (id: string) => rank.get(id) ?? next.length;
+    void utils.workspace.list.cancel();
+    utils.workspace.list.setData(undefined, (ws) =>
+      ws?.map((w) => (w.id === workspaceId ? { ...w, boards: [...w.boards].sort((a, b) => at(a.id) - at(b.id)) } : w)),
+    );
+    moveBoard.mutate({ id: String(active.id), afterId: to === 0 ? null : next[to - 1]! });
+  };
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={() => (dragging.current = true)}
+      onDragEnd={onDragEnd}
+      onDragCancel={() => setTimeout(() => (dragging.current = false))}
+    >
+      <SortableContext items={boards.map((b) => b.id)} strategy={rectSortingStrategy}>
+        <motion.div
+          layout
+          className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          onClickCapture={(e) => {
+            if (!dragging.current) return;
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
+          {boards.map((b) => <SortableBoardTile key={b.id} b={b} />)}
+          {children}
+        </motion.div>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+function SortableBoardTile({ b }: { b: Tile }) {
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: b.id });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={isDragging ? "relative z-10 cursor-grabbing opacity-90 shadow-lg" : undefined}
+    >
+      <BoardTile b={b} />
     </div>
   );
 }

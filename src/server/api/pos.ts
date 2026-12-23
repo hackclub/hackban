@@ -30,3 +30,21 @@ export function sequentialKeys(n: number) {
   }
   return keys;
 }
+
+/**
+ * Move `id` after `afterId` (first when null) in `rows`, which are sorted in
+ * display order and may have null positions (never placed). Returns the pos
+ * updates to write: just the moved item's, or, when any row is unplaced,
+ * fresh keys for every row in the new order.
+ */
+export function reorder(rows: { id: string; pos: string | null }[], id: string, afterId: string | null) {
+  const placed = rows.filter((r): r is Positioned => r.pos !== null);
+  if (placed.length === rows.length) {
+    return [{ id, pos: posAfter(placed.filter((r) => r.id !== id), afterId) }];
+  }
+  const ids = rows.map((r) => r.id).filter((x) => x !== id);
+  const at = afterId === null ? 0 : ids.indexOf(afterId) + 1 || ids.length;
+  ids.splice(at, 0, id);
+  const keys = sequentialKeys(ids.length);
+  return ids.map((x, i) => ({ id: x, pos: keys[i]! }));
+}

@@ -180,7 +180,7 @@ Revoke an app any time under **Settings → Connected apps** (`/me/settings`).
 Tools: `whoami`, `update_profile`, `my_activity`, `list_workspaces`, `get_workspace`,
 `create_workspace`, `update_workspace`, `search`, `search_users`, `get_board`,
 `get_archived`, `board_activity`, `get_card`, `my_cards`, `notifications`,
-`create_board`, `update_board`, `copy_board`, `add_board_member`, `add_workspace_member`,
+`create_board`, `update_board`, `copy_board`, `move_board_in_workspace`, `add_board_member`, `add_workspace_member`,
 `join_board`, `set_invite_link`, `join_by_invite`, `create_list`, `update_list`, `move_list`,
 `copy_list`, `move_all_cards`, `archive_all_cards`, `sort_list`, `set_list_label_rule`, `save_label`, `reorder_labels`, `create_card`,
 `update_card`, `move_card`, `copy_card`, `watch_card`, `add_comment`, `edit_comment`,
