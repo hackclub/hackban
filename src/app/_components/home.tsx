@@ -396,9 +396,19 @@ export function Home() {
  */
 function SortableBoards({ workspaceId, boards, children }: { workspaceId: string; boards: Tile[]; children: React.ReactNode }) {
   const utils = api.useUtils();
-  const moveBoard = api.workspace.moveBoard.useMutation({
-    onSettled: () => Promise.all([utils.workspace.list.invalidate(), utils.workspace.get.invalidate({ id: workspaceId })]),
-  });
+  const moveBoard = api.workspace.moveBoard.useMutation();
+  // Save drags one at a time, in the order they were made, and refetch only
+  // after the last one so an early refetch can't undo a later drag on screen.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const save = (vars: { id: string; afterId: string | null }) => {
+    const run = queue.current.then(() => moveBoard.mutateAsync(vars)).catch(() => undefined);
+    queue.current = run;
+    void run.then(() => {
+      if (queue.current !== run) return;
+      void utils.workspace.list.invalidate();
+      void utils.workspace.get.invalidate({ id: workspaceId });
+    });
+  };
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
@@ -419,7 +429,7 @@ function SortableBoards({ workspaceId, boards, children }: { workspaceId: string
     utils.workspace.list.setData(undefined, (ws) =>
       ws?.map((w) => (w.id === workspaceId ? { ...w, boards: [...w.boards].sort((a, b) => at(a.id) - at(b.id)) } : w)),
     );
-    moveBoard.mutate({ id: String(active.id), afterId: to === 0 ? null : next[to - 1]! });
+    save({ id: String(active.id), afterId: to === 0 ? null : next[to - 1]! });
   };
 
   return (
@@ -435,7 +445,7 @@ function SortableBoards({ workspaceId, boards, children }: { workspaceId: string
           layout
           className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
           onClickCapture={(e) => {
-            if (!dragging.current) return;
+            if (!dragging.current || !e.currentTarget.contains(e.target as Node)) return;
             e.preventDefault();
             e.stopPropagation();
           }}
@@ -450,10 +460,20 @@ function SortableBoards({ workspaceId, boards, children }: { workspaceId: string
 
 function SortableBoardTile({ b }: { b: Tile }) {
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: b.id });
+  // The tile's menu renders in a portal, and React bubbles its events here:
+  // only start a drag from the tile itself, not from the menu's inputs.
+  const own = Object.fromEntries(
+    Object.entries(listeners ?? {}).map(([name, fn]) => [
+      name,
+      (e: React.SyntheticEvent) => {
+        if (e.currentTarget.contains(e.target as Node)) (fn as (e: React.SyntheticEvent) => void)(e);
+      },
+    ]),
+  );
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
+      {...own}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={isDragging ? "relative z-10 cursor-grabbing opacity-90 shadow-lg" : undefined}
     >
