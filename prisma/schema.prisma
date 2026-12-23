@@ -146,6 +146,9 @@ model Board {
     iconColor   String? // tab icon hex color; null = from the background
     visibility  String    @default("workspace") // private | workspace | public
     closed      Boolean   @default(false)
+    // Fractional key for the board's place in its workspace (home page order,
+    // set by dragging). null = never placed: those go last, by name.
+    pos         String?
     // "Join this board" link: anyone with it can join as a board-only guest.
     // null = link disabled. Resetting issues a new token.
     inviteToken String?   @unique
@@ -161,6 +164,8 @@ model Board {
     labels     Label[]
     activities Activity[]
     watches    Watch[]
+
+    @@index([workspaceId, pos])
 }
 
 model BoardMember {

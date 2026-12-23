@@ -7,7 +7,11 @@ import { type db as Db } from "~/server/db";
 import { emailDomain, normalizeDomain, upsertAutoJoin } from "~/server/autojoin";
 import { memberInput, userForInvite } from "~/server/invite";
 import { mergeUsers } from "~/server/import/apply";
-import { touch } from "~/server/api/access";
+import { requireBoard, touch } from "~/server/api/access";
+import { reorder } from "~/server/api/pos";
+
+/** A workspace's board order: dragged boards by pos, then never-placed ones by name. */
+export const BOARD_ORDER = [{ pos: { sort: "asc", nulls: "last" } }, { name: "asc" }] as const;
 
 /** Versioned URL for a workspace's logo, or null to fall back to its initial. */
 export const logoUrl = (w: { id: string; logoKey: string | null }) =>
@@ -36,7 +40,7 @@ export const workspaceRouter = createTRPCRouter({
               { visibility: { in: ["workspace", "public"] } },
             ],
           },
-          orderBy: { name: "asc" },
+          orderBy: [...BOARD_ORDER],
           include: { stars: { where: { userId } } },
         },
       },
@@ -101,6 +105,31 @@ export const workspaceRouter = createTRPCRouter({
       boards.forEach((b) => touch(b.id, undefined, ctx.clientId));
     }),
 
+  /**
+   * Reorder a board within its workspace (the home page's order, shared by
+   * every member): place it after `afterId`, or first when null.
+   */
+  moveBoard: protectedProcedure
+    .input(z.object({ id: z.string(), afterId: z.string().nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      // Board write access (also refuses archived workspaces), and only workspace members: guests don't see this order.
+      await requireBoard(ctx.db, ctx.session.user.id, input.id);
+      const { workspaceId } = await ctx.db.board.findUniqueOrThrow({ where: { id: input.id }, select: { workspaceId: true } });
+      await requireWorkspace(ctx.db, ctx.session.user.id, workspaceId);
+      await ctx.db.$transaction(async (tx) => {
+        // Lock the workspace so two reorders can't both number unplaced boards.
+        await tx.$executeRaw`SELECT 1 FROM "Workspace" WHERE id = ${workspaceId} FOR UPDATE`;
+        const rows = await tx.board.findMany({ where: { workspaceId }, orderBy: [...BOARD_ORDER], select: { id: true, pos: true } });
+        // Moved to another workspace meanwhile: its old neighbors mean nothing now.
+        if (!rows.some((r) => r.id === input.id)) throw new TRPCError({ code: "CONFLICT", message: "That board moved to another workspace." });
+        if (input.afterId !== null && (input.afterId === input.id || !rows.some((r) => r.id === input.afterId))) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "afterId must be another board in the same workspace." });
+        }
+        // The first drag in a workspace (or after new boards) numbers every board.
+        for (const u of reorder(rows, input.id, input.afterId)) await tx.board.update({ where: { id: u.id }, data: { pos: u.pos } });
+      });
+    }),
+
   create: protectedProcedure
     .input(z.object({ name: z.string().min(1).max(100) }))
     .mutation(({ ctx, input }) =>
@@ -126,7 +155,7 @@ export const workspaceRouter = createTRPCRouter({
           boards: {
             // Private boards are only listed for their own members.
             where: { OR: [{ visibility: { not: "private" } }, { members: { some: { userId: ctx.session.user.id } } }] },
-            orderBy: { name: "asc" },
+            orderBy: [...BOARD_ORDER],
             select: {
               id: true,
               name: true,
