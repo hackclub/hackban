@@ -39,7 +39,9 @@ export function hackbanMcp(user: User, base: string) {
         "Hackban is Hack Club's Trello: workspaces contain boards, boards contain lists, lists contain cards. " +
         "Find things with list_workspaces or search, then get_board for list, label and member IDs. " +
         "Every board and card has a url; link to it when telling the user about it. " +
-        "Nothing can be deleted here; archive cards, lists and boards instead.",
+        "Prefer archiving (update_card/update_list/update_board/update_workspace) over deleting. " +
+        "delete_label removes a board label for good. delete_board and delete_workspace are permanent: " +
+        "they only work on a closed board or an archived workspace and need confirmName equal to its exact name.",
     },
   );
 
@@ -611,6 +613,20 @@ export function hackbanMcp(user: User, base: string) {
   );
 
   server.registerTool(
+    "delete_label",
+    {
+      title: "Delete label",
+      description: "Delete a board label (IDs from get_board), removing it from every card that has it. This can't be undone.",
+      inputSchema: { labelId: z.string() },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ labelId }) => {
+      await api.card.deleteLabel({ id: labelId });
+      return text({ ok: true });
+    },
+  );
+
+  server.registerTool(
     "update_board",
     {
       title: "Update board",
@@ -636,6 +652,21 @@ export function hackbanMcp(user: User, base: string) {
       const fields = { ...rest, closed: archived };
       const b = Object.values(fields).some((v) => v !== undefined) ? await api.board.update({ id: boardId, ...fields }) : await api.board.get({ id: boardId });
       return text({ id: b.id, name: b.name, visibility: b.visibility, archived: b.closed, url: `${base}/b/${b.id}` });
+    },
+  );
+
+  server.registerTool(
+    "delete_board",
+    {
+      title: "Delete board permanently",
+      description:
+        "Permanently delete a board and everything on it (lists, cards, comments, checklists, attachments, activity). Only a closed board can be deleted, only by a board admin, and confirmName must equal the board's exact name. This can't be undone; prefer update_board's archived instead.",
+      inputSchema: { boardId: z.string(), confirmName: z.string().describe("Must equal the board's exact name") },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ boardId, confirmName }) => {
+      await api.board.delete({ id: boardId, confirmName });
+      return text({ ok: true });
     },
   );
 
@@ -733,7 +764,7 @@ export function hackbanMcp(user: User, base: string) {
     {
       title: "Update workspace",
       description:
-        "Rename a workspace, change its description, or archive/restore it (workspace admins only). Archiving hides the workspace from list_workspaces and makes its boards read-only; nothing is deleted.",
+        "Rename a workspace, change its description, or archive/restore it (workspace admins only). Archiving hides the workspace from list_workspaces and makes its boards read-only; delete_workspace removes it for good.",
       inputSchema: {
         workspaceId: z.string(),
         name: z.string().min(1).max(100).optional(),
@@ -745,6 +776,21 @@ export function hackbanMcp(user: User, base: string) {
     async ({ workspaceId, archived, ...rest }) => {
       if (rest.name !== undefined || rest.description !== undefined) await api.workspace.update({ id: workspaceId, ...rest });
       if (archived !== undefined) await api.workspace.archive({ id: workspaceId, archived });
+      return text({ ok: true });
+    },
+  );
+
+  server.registerTool(
+    "delete_workspace",
+    {
+      title: "Delete workspace permanently",
+      description:
+        "Permanently delete a workspace and all of its boards (with their lists, cards, comments and attachments). Only an archived workspace can be deleted, only by a workspace admin, and confirmName must equal the workspace's exact name. This can't be undone; prefer update_workspace's archived instead.",
+      inputSchema: { workspaceId: z.string(), confirmName: z.string().describe("Must equal the workspace's exact name") },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ workspaceId, confirmName }) => {
+      await api.workspace.delete({ id: workspaceId, confirmName });
       return text({ ok: true });
     },
   );

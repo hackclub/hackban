@@ -324,11 +324,14 @@ export const boardRouter = createTRPCRouter({
       return board;
     }),
 
+  /** Permanently delete a closed board and everything on it. Board admins only; typing the name confirms it. */
   delete: protectedProcedure
-    .input(z.object({ id: z.string() }))
+    .input(z.object({ id: z.string(), confirmName: z.string() }))
     .mutation(async ({ ctx, input }) => {
       const board = await requireBoard(ctx.db, ctx.session.user.id, input.id);
-      if (board.members[0]?.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      if (board.members[0]?.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Only board admins can delete a board." });
+      if (!board.closed) throw new TRPCError({ code: "BAD_REQUEST", message: "Close the board before deleting it." });
+      if (board.name !== input.confirmName) throw new TRPCError({ code: "BAD_REQUEST", message: "Board name doesn't match." });
       const keys = await storedKeys({ card: { list: { boardId: input.id } } });
       const gone = await ctx.db.board.delete({ where: { id: input.id } });
       keys.forEach((k) => void removeStored(k));
@@ -385,13 +388,14 @@ export const boardRouter = createTRPCRouter({
     return rows.map(({ board: { stars, ...b } }) => ({ ...b, starred: stars.length > 0 }));
   }),
 
-  closed: protectedProcedure.query(({ ctx }) =>
-    ctx.db.board.findMany({
+  closed: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.db.board.findMany({
       // Closed boards in an archived workspace come back when the workspace is restored.
       where: { closed: true, members: { some: { userId: ctx.session.user.id } }, workspace: { archivedAt: null } },
-      include: { workspace: { select: { name: true } } },
-    }),
-  ),
+      include: { workspace: { select: { name: true } }, members: { where: { userId: ctx.session.user.id }, select: { role: true } } },
+    });
+    return rows.map(({ members, ...b }) => ({ ...b, myRole: members[0]?.role ?? "normal" }));
+  }),
 
   /**
    * People picker. Matches names/usernames by substring but emails only

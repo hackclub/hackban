@@ -603,11 +603,11 @@ function Danger({ ws, meId, isAdmin }: { ws: WS; meId: string; isAdmin: boolean 
           {archive.error && <p className="mt-1 text-sm text-[var(--color-danger)]">{archive.error.message}</p>}
         </section>
       )}
-      {isAdmin && (
+      {isAdmin && ws.archivedAt && (
         <section className="rounded-lg border border-[var(--color-danger)] p-4">
           <h2 className="mb-1 font-semibold text-[var(--color-danger)]">Delete workspace</h2>
           <p className="mb-3 text-sm text-[var(--color-text-subtle)]">
-            Permanently deletes this workspace and <b>all {ws.boards.length} of its boards</b>, including their cards, comments and attachments. This can&apos;t be undone.
+            Permanently deletes this workspace and <b>all {ws.boards.length} of its boards</b>, including their cards, comments and attachments. This can&apos;t be undone. Restoring the workspace first brings everything back instead.
           </p>
           <label className="mb-1 block text-xs font-bold text-[var(--color-text-subtle)]">Type “{ws.name}” to confirm</label>
           <input className={`${inputCls} max-w-md`} value={confirmName} onChange={(e) => setConfirmName(e.target.value)} />

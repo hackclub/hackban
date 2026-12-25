@@ -1,6 +1,7 @@
 // What's new in Hackban, newest first. Add an entry for every user-facing update or change.
 // `id` must be unique; the header shows a dot until the viewer has seen the newest one.
 export const ANNOUNCEMENTS: { id: string; date: string; title: string; body: string }[] = [
+  { id: "permanent-delete", date: "2026-12-25", title: "Delete boards and workspaces for good", body: "Board admins can permanently delete a closed board from Closed boards or the board's menu, and workspace admins can delete an archived workspace from its settings — each asks you to type the name, and archived lists can now be deleted too." },
   { id: "board-order", date: "2026-12-23", title: "Reorder boards", body: "Drag a board tile on the home page to change where it sits in its workspace, and everyone in the workspace sees the new order." },
   { id: "quick-assign-dates", date: "2026-12-23", title: "Quick assign and dates", body: "Next to the tag button, hovering over a card now also shows buttons to assign members and set dates, each opening its menu without opening the card." },
   { id: "quick-labels", date: "2026-12-23", title: "Quick labels", body: "Hover over a card and click the tag button in its top-right corner to open the labels menu and add or remove labels without opening the card." },

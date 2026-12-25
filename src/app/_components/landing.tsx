@@ -85,7 +85,7 @@ const FAQ: [string, React.ReactNode][] = [
   ],
   ["Can I bring my Trello boards?", "Yes. The importer brings over boards with their lists, cards, labels, checklists and attachments, using a Trello API key or a JSON export. On hackban.hackclub.com, ask in #hackban on Slack and we'll turn import on for you."],
   ["Does it work on my phone?", "It runs in any modern browser, and you can install it as an app from your browser's install button. There's also Hackban for Mac and a Raycast extension."],
-  ["Is there AI in it?", "Only if you bring it. Hackban doesn't add AI to your boards, but you can connect Claude, Cursor or another MCP app and let it work with your cards, with exactly your permissions. Nothing can be deleted over MCP."],
+  ["Is there AI in it?", "Only if you bring it. Hackban doesn't add AI to your boards, but you can connect Claude, Cursor or another MCP app and let it work with your cards, with exactly your permissions."],
 ];
 
 export function Landing({ signedIn = false }: { signedIn?: boolean }) {
@@ -199,7 +199,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
             <Feature
               tint="#a633d6"
               title="Let your AI move the cards."
-              body="Hackban has a built-in MCP server, so Claude, Cursor and other AI apps can search, create, move and comment on cards, with exactly the access you have. Nothing gets deleted over MCP."
+              body="Hackban has a built-in MCP server, so Claude, Cursor and other AI apps can search, create, move and comment on cards, with exactly the access you have."
             >
               <ChatToy />
             </Feature>

@@ -500,6 +500,8 @@ export function ClosedBoards() {
   const { data: archivedWs } = api.workspace.archived.useQuery();
   const reopen = api.board.update.useMutation({ onSuccess: () => utils.board.closed.invalidate() });
   const del = api.board.delete.useMutation({ onSuccess: () => utils.board.closed.invalidate() });
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [confirmName, setConfirmName] = useState("");
   const restore = api.workspace.archive.useMutation({
     onSettled: () =>
       Promise.all([utils.workspace.archived.invalidate(), utils.workspace.list.invalidate(), utils.workspace.get.invalidate(), utils.board.invalidate()]),
@@ -529,16 +531,33 @@ export function ClosedBoards() {
       <h1 className="mb-6 text-xl font-semibold">Closed boards</h1>
       {data?.length === 0 && <p className="text-[var(--color-text-subtlest)]">No closed boards.</p>}
       {data?.map((b) => (
-        <div key={b.id} className="flex items-center gap-3 border-b border-[var(--color-border)] py-3">
-          <span className="h-8 w-10 rounded-[3px]" style={boardBg(b)} />
-          <div className="min-w-0 flex-1">
-            <div className="font-medium">{b.name}</div>
-            <div className="text-xs text-[var(--color-text-subtlest)]">{b.workspace.name}</div>
+        <div key={b.id} className="border-b border-[var(--color-border)] py-3">
+          <div className="flex items-center gap-3">
+            <span className="h-8 w-10 rounded-[3px]" style={boardBg(b)} />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{b.name}</div>
+              <div className="text-xs text-[var(--color-text-subtlest)]">{b.workspace.name}</div>
+            </div>
+            <Button variant="primary" onClick={() => reopen.mutate({ id: b.id, closed: false })}>Reopen</Button>
+            {b.myRole === "admin" && (
+              <Button variant="danger" onClick={() => { setConfirm(confirm === b.id ? null : b.id); setConfirmName(""); }}>Delete</Button>
+            )}
           </div>
-          <Button variant="primary" onClick={() => reopen.mutate({ id: b.id, closed: false })}>Reopen</Button>
-          <Button variant="danger" onClick={() => del.mutate({ id: b.id })}>Delete</Button>
+          {confirm === b.id && (
+            <div className="mt-3 rounded-lg border border-[var(--color-danger)] p-3">
+              <p className="mb-2 text-sm text-[var(--color-text-subtle)]">
+                Permanently deletes <b>{b.name}</b> with all its lists, cards, comments and attachments. This can&apos;t be undone.
+              </p>
+              <label className="mb-1 block text-xs font-bold text-[var(--color-text-subtle)]">Type “{b.name}” to confirm</label>
+              <input className={`${inputCls} max-w-md`} value={confirmName} onChange={(e) => setConfirmName(e.target.value)} />
+              <Button variant="danger" className="mt-2" disabled={confirmName !== b.name || del.isPending} onClick={() => del.mutate({ id: b.id, confirmName })}>
+                Delete permanently
+              </Button>
+            </div>
+          )}
         </div>
       ))}
+      {del.error && <p className="mt-2 text-sm text-[var(--color-danger)]">{del.error.message}</p>}
     </main>
   );
 }

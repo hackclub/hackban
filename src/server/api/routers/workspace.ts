@@ -306,11 +306,13 @@ export const workspaceRouter = createTRPCRouter({
       ]);
     }),
 
+  /** Permanently delete an archived workspace with all its boards. Workspace admins only; typing the name confirms it. */
   delete: protectedProcedure
     .input(z.object({ id: z.string(), confirmName: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await requireWorkspace(ctx.db, ctx.session.user.id, input.id, true);
       const ws = await ctx.db.workspace.findUniqueOrThrow({ where: { id: input.id } });
+      if (!ws.archivedAt) throw new TRPCError({ code: "BAD_REQUEST", message: "Archive the workspace before deleting it." });
       if (ws.name !== input.confirmName) throw new TRPCError({ code: "BAD_REQUEST", message: "Workspace name doesn't match." });
       const keys = await storedKeys({ card: { list: { board: { workspaceId: input.id } } } });
       const bgs = await ctx.db.board.findMany({ where: { workspaceId: input.id }, select: { bgImage: true } });
