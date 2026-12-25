@@ -30,7 +30,8 @@ Run typecheck, lint and the tests before you call a change done.
 - Every tRPC procedure that touches a board calls `requireBoard` (from `src/server/api/access.ts`) first. Pass `write = false` for reads. Never skip it.
 - Mutations call `logActivity(...)` with `origin: ctx.clientId`. That call also publishes the live update. For a change with no activity entry, call `touch(boardId, cardId?, origin)` instead.
 - MCP tools (`src/server/mcp.ts`) call the same tRPC procedures via `createCaller`, so they don't need separate
-  access checks. Expose new card/list/board features there when it makes sense. Nothing gets hard-deleted over MCP.
+  access checks. Expose new card/list/board features there when it makes sense. Hard deletes over MCP carry the
+  same rules as the web app (closed/archived first, admin only, confirmName matching the name).
 - Positions use `fractional-indexing` (`posAfter`, `posAtEnd`, `sequentialKeys` in `src/server/api/pos.ts`).
 - Schema changes deploy through `prisma db push` on boot, which refuses destructive changes. If a change needs
   something db push won't do (like a unique index on a new column), add idempotent SQL to `prisma/pre-push.sql`. Never put destructive SQL there.

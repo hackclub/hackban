@@ -13,7 +13,7 @@ import { AutoTextarea, BOARD_COLORS, BOARD_GRADIENTS, Button, Icon, IconButton, 
 import { ActivityItem } from "./activity";
 import { type BoardData } from "./types";
 
-type Pane = "main" | "about" | "activity" | "archived" | "background" | "labels" | "move" | "close";
+type Pane = "main" | "about" | "activity" | "archived" | "background" | "labels" | "move" | "close" | "delete";
 const TITLES: Record<Pane, string> = {
   main: "Menu",
   about: "About this board",
@@ -23,6 +23,7 @@ const TITLES: Record<Pane, string> = {
   labels: "Labels",
   move: "Move board",
   close: "Close board?",
+  delete: "Delete board permanently?",
 };
 
 export function BoardMenu({ board, open, onClose, onOpenCard }: { board: BoardData; open: boolean; onClose: () => void; onOpenCard: (id: string) => void }) {
@@ -53,6 +54,7 @@ export function BoardMenu({ board, open, onClose, onOpenCard }: { board: BoardDa
             {pane === "labels" && <Labels board={board} />}
             {pane === "move" && <MoveBoard board={board} onDone={() => setPane("main")} />}
             {pane === "close" && <CloseBoard board={board} />}
+            {pane === "delete" && <DeleteBoard board={board} />}
           </div>
         </motion.aside>
       )}
@@ -79,8 +81,9 @@ function Main({ board, setPane, onOpenCard }: { board: BoardData; setPane: (p: P
       <Row onClick={() => setPane("background")} style={board.bgImage ? { backgroundImage: `url(${board.bgImage})`, backgroundSize: "cover" } : { background: board.background }}>Change background</Row>
       <Row icon="label" onClick={() => setPane("labels")}>Labels</Row>
       <hr className="my-2 border-[var(--color-border)]" />
-      {board.myRole === "admin" && <Row icon="move" onClick={() => setPane("move")}>Move board…</Row>}
-      {board.myRole !== "observer" && <Row icon="close" onClick={() => setPane("close")}>Close board</Row>}
+      {board.myRole === "admin" && !board.closed && <Row icon="move" onClick={() => setPane("move")}>Move board…</Row>}
+      {board.myRole !== "observer" && !board.closed && <Row icon="close" onClick={() => setPane("close")}>Close board</Row>}
+      {board.closed && board.myRole === "admin" && <Row icon="trash" onClick={() => setPane("delete")}>Delete permanently</Row>}
       <hr className="my-2 border-[var(--color-border)]" />
       <h3 className="mt-2 mb-1 flex items-center gap-2 px-3 font-semibold"><Icon name="activity" /> Activity</h3>
       <Activity board={board} onOpenCard={onOpenCard} />
@@ -138,6 +141,7 @@ function Archived({ board, onOpenCard }: { board: BoardData; onOpenCard: (id: st
   const restoreCard = api.card.update.useMutation({ onSettled: inv });
   const delCard = api.card.delete.useMutation({ onSettled: inv });
   const restoreList = api.list.update.useMutation({ onSettled: inv });
+  const delList = api.list.delete.useMutation({ onSettled: inv });
   const [confirm, setConfirm] = useState<string | null>(null);
   return (
     <div>
@@ -166,7 +170,14 @@ function Archived({ board, onOpenCard }: { board: BoardData; onOpenCard: (id: st
         data?.lists.filter((l) => l.name.toLowerCase().includes(q.toLowerCase())).map((l) => (
           <div key={l.id} className="flex items-center justify-between border-b border-[var(--color-border)] py-2 text-sm">
             {l.name}
-            <Button onClick={() => restoreList.mutate({ id: l.id, closed: false })}>Restore</Button>
+            <span className="flex items-center gap-2">
+              {confirm === l.id ? (
+                <button className="font-semibold text-[var(--color-danger)] underline" onClick={() => delList.mutate({ id: l.id })}>Really delete?</button>
+              ) : (
+                <button className="text-[var(--color-danger)] underline" onClick={() => setConfirm(l.id)}>Delete</button>
+              )}
+              <Button onClick={() => restoreList.mutate({ id: l.id, closed: false })}>Restore</Button>
+            </span>
           </div>
         ))}
       {data && (tab === "cards" ? data.cards : data.lists).length === 0 && (
@@ -511,6 +522,32 @@ function CloseBoard({ board }: { board: BoardData }) {
     <div>
       <p className="mb-3 text-sm">You can find and reopen closed boards from your account menu → Closed boards.</p>
       <Button variant="danger" className="w-full" onClick={() => update.mutate({ id: board.id, closed: true })}>Close</Button>
+    </div>
+  );
+}
+
+function DeleteBoard({ board }: { board: BoardData }) {
+  const router = useRouter();
+  const utils = api.useUtils();
+  const [confirmName, setConfirmName] = useState("");
+  const del = api.board.delete.useMutation({
+    onSuccess: () => {
+      void utils.workspace.list.invalidate();
+      void utils.board.closed.invalidate();
+      router.push("/closed");
+    },
+  });
+  return (
+    <div>
+      <p className="mb-3 text-sm">
+        Permanently deletes <b>{board.name}</b> with all its lists, cards, comments and attachments. This can&apos;t be undone.
+      </p>
+      <label className="mb-1 block text-xs font-bold text-[var(--color-text-subtle)]">Type “{board.name}” to confirm</label>
+      <input className={inputCls} value={confirmName} onChange={(e) => setConfirmName(e.target.value)} />
+      <Button variant="danger" className="mt-3 w-full" disabled={confirmName !== board.name || del.isPending} onClick={() => del.mutate({ id: board.id, confirmName })}>
+        Delete permanently
+      </Button>
+      {del.error && <p className="mt-2 text-xs text-[var(--color-danger)]">{del.error.message}</p>}
     </div>
   );
 }
