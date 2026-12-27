@@ -36,7 +36,7 @@ test("login email escapes the link in its HTML", () => {
   const url = "https://x.co/api/auth/callback/email?token=t&email=a%40b.co";
   const m = loginEmail(url);
   assert.ok(m.text.includes(url));
-  assert.ok(m.html.includes(`href="${url.replace("&", "&amp;")}"`));
+  assert.ok(m.html.includes(`href="${url.replaceAll("&", "&amp;")}"`));
 });
 
 test("an address can only have a few unused links", async () => {
