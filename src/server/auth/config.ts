@@ -1,7 +1,9 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { type DefaultSession, type NextAuthConfig } from "next-auth";
+import type { OAuthConfig } from "next-auth/providers";
 
 import { env } from "~/env";
+import { canSendLink, emailProvider, loginMethods, withCaseInsensitiveEmail } from "~/server/auth/email";
 import { applyAutoJoinForUser, claimInvite } from "~/server/autojoin";
 import { db } from "~/server/db";
 import { joinHackbanChannel } from "~/server/slack";
@@ -47,39 +49,51 @@ async function slackDisplayName(slackId: string) {
   }
 }
 
+const hackClubProvider: OAuthConfig<HackClubProfile> = {
+  id: "hackclub",
+  name: "Hack Club",
+  // Plain OAuth 2: the app isn't granted the `openid` scope, so there's no
+  // ID token; the profile comes from the identity API instead.
+  type: "oauth",
+  clientId: env.AUTH_HACKCLUB_ID,
+  clientSecret: env.AUTH_HACKCLUB_SECRET,
+  authorization: {
+    url: "https://auth.hackclub.com/oauth/authorize",
+    params: { scope: env.AUTH_HACKCLUB_SCOPE },
+  },
+  token: "https://auth.hackclub.com/oauth/token",
+  userinfo: "https://auth.hackclub.com/api/v1/me",
+  checks: ["pkce", "state"],
+  // Only used when the account is first created; later logins keep the stored name.
+  async profile({ identity: p }: HackClubProfile) {
+    const full = [p.first_name, p.last_name].filter(Boolean).join(" ");
+    const slackName = p.slack_id ? await slackDisplayName(p.slack_id) : null;
+    return {
+      id: p.id,
+      name: slackName ?? (full !== "" ? full : (p.primary_email ?? null)),
+      email: p.primary_email ?? null,
+      image: p.slack_id ? `https://cachet.dunkirk.sh/users/${p.slack_id}/r` : null,
+    };
+  },
+};
+
+const adapter = PrismaAdapter(db);
+
 export const authConfig = {
   providers: [
-    {
-      id: "hackclub",
-      name: "Hack Club",
-      // Plain OAuth 2: the app isn't granted the `openid` scope, so there's no
-      // ID token; the profile comes from the identity API instead.
-      type: "oauth",
-      clientId: env.AUTH_HACKCLUB_ID,
-      clientSecret: env.AUTH_HACKCLUB_SECRET,
-      authorization: {
-        url: "https://auth.hackclub.com/oauth/authorize",
-        params: { scope: env.AUTH_HACKCLUB_SCOPE },
-      },
-      token: "https://auth.hackclub.com/oauth/token",
-      userinfo: "https://auth.hackclub.com/api/v1/me",
-      checks: ["pkce", "state"],
-      // Only used when the account is first created; later logins keep the stored name.
-      async profile({ identity: p }: HackClubProfile) {
-        const full = [p.first_name, p.last_name].filter(Boolean).join(" ");
-        const slackName = p.slack_id ? await slackDisplayName(p.slack_id) : null;
-        return {
-          id: p.id,
-          name: slackName ?? (full !== "" ? full : (p.primary_email ?? null)),
-          email: p.primary_email ?? null,
-          image: p.slack_id ? `https://cachet.dunkirk.sh/users/${p.slack_id}/r` : null,
-        };
-      },
-    },
+    ...(loginMethods.hackClub ? [hackClubProvider] : []),
+    ...(loginMethods.email ? [emailProvider] : []),
   ],
-  adapter: PrismaAdapter(db),
-  pages: { signIn: "/login" },
+  // Only with email login on, so Hack Club Auth logins look accounts up as before.
+  adapter: loginMethods.email ? withCaseInsensitiveEmail(adapter) : adapter,
+  pages: { signIn: "/login", error: "/login", verifyRequest: "/login/sent" },
   events: {
+    async createUser({ user }) {
+      // Email accounts start without a name; use the same one an email invite shows.
+      if (user.id && user.email && !user.name) {
+        await db.user.update({ where: { id: user.id }, data: { name: user.email.split("@")[0] } });
+      }
+    },
     async signIn({ user, profile }) {
       if (user.id) {
         // Fire and forget: a slow or failing Slack API must not block login.
@@ -100,6 +114,10 @@ export const authConfig = {
     },
   },
   callbacks: {
+    async signIn({ account, email }) {
+      if (!email?.verificationRequest || !account) return true;
+      return (await canSendLink(account.providerAccountId)) || "/login?error=TooManyEmails";
+    },
     session: ({ session, user }) => ({
       ...session,
       user: { ...session.user, id: user.id, isAdmin: (user as { isAdmin?: boolean }).isAdmin ?? false, canImport: (user as { canImport?: boolean }).canImport ?? false },

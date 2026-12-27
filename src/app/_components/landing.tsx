@@ -6,6 +6,7 @@ import { DemoBoard } from "~/app/_components/landing-demo/board";
 import { BlockedToy, ChatToy, CopyButton, HeroLogo, ImportToy, KeyCaps, LiveToy, LogoToy } from "~/app/_components/landing-demo/bits";
 import { Icon, Logo } from "~/app/_components/ui";
 import { signIn } from "~/server/auth";
+import { loginMethods } from "~/server/auth/email";
 
 // Hack Club's own display face, self-hosted from assets.hackclub.com.
 const phantom = localFont({
@@ -39,6 +40,8 @@ const whitePill = `${pill} bg-white text-[#17171d] shadow-[0_1px_2px_#17171d26,0
 // Signed-in visitors (on /about) get a plain link back to their boards instead.
 function SignIn({ className, children, signedIn }: { className: string; children: React.ReactNode; signedIn: boolean }) {
   if (signedIn) return <Link href="/" className={className}>{children}</Link>;
+  // More than one way in, or no Hack Club Auth at all: choose on the login page.
+  if (loginMethods.email) return <Link href="/login" className={className}>{children}</Link>;
   return (
     <form
       action={async () => {
@@ -271,7 +274,7 @@ export function Landing({ signedIn = false }: { signedIn?: boolean }) {
             <div>
               <h2 className={`${display} text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1]`}>One more thing: it&apos;s open source.</h2>
               <p className="mt-5 max-w-[32rem] text-lg leading-relaxed text-[#3c4858]">
-                Every line of Hackban is on GitHub. Run your own copy with a Postgres database and a Hack Club Auth app, read how it works, or send us a pull request.
+                Every line of Hackban is on GitHub. Run your own copy with a Postgres database and either Hack Club Auth or login links by email, read how it works, or send us a pull request.
               </p>
               <a href={REPO} className={`${whitePill} mt-8`}>
                 <GitHubIcon /> hackclub/hackban

@@ -1,6 +1,8 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+import { loginProblems } from "./lib/login-config.js";
+
 export const env = createEnv({
   /**
    * Specify your server-side environment variables schema here. This way you can ensure the app
@@ -11,8 +13,15 @@ export const env = createEnv({
       process.env.NODE_ENV === "production"
         ? z.string()
         : z.string().optional(),
-    AUTH_HACKCLUB_ID: z.string(),
-    AUTH_HACKCLUB_SECRET: z.string(),
+    // Public origin. Required with email login, whose links would otherwise trust the Host header.
+    AUTH_URL: z.string().url().optional(),
+    // Login methods: Hack Club Auth, email links, or both (see loginProblems).
+    AUTH_HACKCLUB_ID: z.string().optional(),
+    AUTH_HACKCLUB_SECRET: z.string().optional(),
+    // Email login: the sender, and one way to send (Resend or SMTP).
+    EMAIL_FROM: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    SMTP_URL: z.string().regex(/^smtps?:\/\//, "Must start with smtp:// or smtps://").optional(),
     UPLOAD_DIR: z.string().default("./uploads"),
     // Comma-separated emails that are always site admins.
     ADMIN_EMAILS: z.string().default(""),
@@ -43,8 +52,12 @@ export const env = createEnv({
    */
   runtimeEnv: {
     AUTH_SECRET: process.env.AUTH_SECRET,
+    AUTH_URL: process.env.AUTH_URL,
     AUTH_HACKCLUB_ID: process.env.AUTH_HACKCLUB_ID,
     AUTH_HACKCLUB_SECRET: process.env.AUTH_HACKCLUB_SECRET,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    SMTP_URL: process.env.SMTP_URL,
     UPLOAD_DIR: process.env.UPLOAD_DIR,
     ADMIN_EMAILS: process.env.ADMIN_EMAILS,
     AUTH_HACKCLUB_SCOPE: process.env.AUTH_HACKCLUB_SCOPE,
@@ -53,6 +66,10 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     NODE_ENV: process.env.NODE_ENV,
   },
+  createFinalSchema: (shape) =>
+    z.object(shape).superRefine((e, ctx) => {
+      for (const message of loginProblems(e)) ctx.addIssue({ code: "custom", message });
+    }),
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
    * useful for Docker builds.
