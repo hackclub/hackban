@@ -3,12 +3,17 @@ import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 
 export const meRouter = createTRPCRouter({
-  profile: protectedProcedure.query(({ ctx }) =>
-    ctx.db.user.findUniqueOrThrow({
+  profile: protectedProcedure.query(async ({ ctx }) => {
+    const { accounts, ...me } = await ctx.db.user.findUniqueOrThrow({
       where: { id: ctx.session.user.id },
-      select: { id: true, name: true, email: true, image: true, avatarKey: true, username: true, trelloId: true, isAdmin: true, createdAt: true },
-    }),
-  ),
+      select: {
+        id: true, name: true, email: true, image: true, avatarKey: true, username: true, trelloId: true, isAdmin: true, createdAt: true,
+        accounts: { where: { provider: "hackclub" }, select: { id: true }, take: 1 },
+      },
+    });
+    /** hackClub: they've logged in with Hack Club Auth (their email and Slack photo come from it). */
+    return { ...me, hackClub: accounts.length > 0 };
+  }),
 
   update: protectedProcedure
     .input(

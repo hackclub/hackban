@@ -1,8 +1,9 @@
 # Hackban
 
 A self-hosted Trello for Hack Club: boards, lists, cards, drag and drop, live
-collaboration, and a migrator that brings your Trello boards over. You log in
-with Hack Club Auth, and it runs at [hackban.hackclub.com](https://hackban.hackclub.com).
+collaboration, and a migrator that brings your Trello boards over. It runs at
+[hackban.hackclub.com](https://hackban.hackclub.com) with Hack Club Auth, and your
+own copy can use that or [login links by email](#logging-in).
 
 ## Features
 
@@ -80,15 +81,37 @@ bun dev                 # http://localhost:3000
 | ---------------------- | -------- | ----- |
 | `DATABASE_URL`         | yes      | `postgresql://user:pass@host:5432/db` |
 | `AUTH_SECRET`          | prod     | `npx auth secret` |
-| `AUTH_HACKCLUB_ID`     | yes      | Hack Club Auth OAuth client ID |
-| `AUTH_HACKCLUB_SECRET` | yes      | Hack Club Auth OAuth client secret |
+| `AUTH_HACKCLUB_ID`     | one login method | Hack Club Auth OAuth client ID |
+| `AUTH_HACKCLUB_SECRET` | with the ID | Hack Club Auth OAuth client secret |
 | `AUTH_HACKCLUB_SCOPE`  | no       | Default `email name slack_id`. Must match the scopes enabled on the OAuth app; `slack_id` gives Slack avatars |
+| `EMAIL_FROM`           | one login method | Sender of login emails, e.g. `Hackban <hackban@example.com>` |
+| `RESEND_API_KEY`       | with `EMAIL_FROM`, or `SMTP_URL` | [Resend](https://resend.com) API key |
+| `SMTP_URL`             | with `EMAIL_FROM`, or `RESEND_API_KEY` | `smtp://user:pass@host:587` or `smtps://user:pass@host:465` |
 | `AUTH_URL`             | prod     | Public URL, e.g. `https://hackban.hackclub.com` |
 | `AUTH_TRUST_HOST`      | prod     | `true` when behind a proxy |
 | `ADMIN_EMAILS`         | no       | Comma-separated emails that are always site admins |
 | `UPLOAD_DIR`           | no       | Old on-disk upload folder; files found there are copied into Postgres on boot. Default `./uploads` |
 | `SLACK_BOT_TOKEN`      | no       | Bot token with `channels:manage`; adds each user to #hackban on first login. The bot must be in the channel |
 | `UNSPLASH_ACCESS_KEY`  | no       | Access key of an app from [Unsplash Developers](https://unsplash.com/developers); enables stock photo search in Change background |
+
+### Logging in
+
+Set up at least one method. With both, the login page offers both.
+
+- **Email:** people type their email and get a link that logs them in. It works once
+  and expires after an hour. Set `EMAIL_FROM`, plus `RESEND_API_KEY` or `SMTP_URL`
+  (not both). The `EMAIL_FROM` domain has to be one your provider lets you send from.
+  Percent-encode special characters in the SMTP username and password (`@` is `%40`).
+  In production, also set `AUTH_URL`: the links are built from it.
+- **Hack Club Auth:** see below.
+
+Either way, anyone who can reach your copy can create an account, but they only see
+workspaces and boards they're added to, plus public ones. Put your own address in
+`ADMIN_EMAILS` to be a site admin.
+
+With both on, someone who joined with Hack Club Auth can also log in by email (same
+address, same account). The other way round isn't linked automatically: an account
+created by email keeps logging in by email.
 
 ### Hack Club Auth
 
@@ -111,7 +134,7 @@ profile from `/api/v1/me`.
   its other boards. They're tagged **Guest**, and their boards appear under
   **Guest boards** on their home page.
 - **Invite links:** in **Share**, a board admin can **Create link**. Anyone who
-  opens it logs in with Hack Club and can join the board as a guest Member or
+  opens it logs in and can join the board as a guest Member or
   Observer (admin's choice). **Reset link** invalidates the old one, and **Turn
   off link** disables it. Links never grant admin, and the token is only shown
   to board members.

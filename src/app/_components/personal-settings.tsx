@@ -68,7 +68,7 @@ function AvatarEditor({ me }: { me: Me }) {
       />
       {me.avatarKey && (
         <button className="mt-1 text-xs underline opacity-80" disabled={busy} onClick={() => void send("DELETE")}>
-          Use Slack photo
+          {me.hackClub ? "Use Slack photo" : "Remove photo"}
         </button>
       )}
       {err && <p className="mt-1 w-24 text-xs">{err}</p>}
@@ -105,7 +105,7 @@ function Profile() {
           <div className="text-sm opacity-80">{me.username ? `@${me.username}` : me.email}</div>
         </div>
       </div>
-      <PageTitle sub="Your avatar comes from your Hack Club Slack profile unless you upload your own.">Manage your personal information</PageTitle>
+      <PageTitle sub={me.hackClub ? "Your avatar comes from your Hack Club Slack profile unless you upload your own." : "Click your avatar to upload a picture."}>Manage your personal information</PageTitle>
       <label className="mb-1 block text-xs font-bold text-[var(--color-text-subtle)]">Full name</label>
       <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
       <label className="mt-4 mb-1 block text-xs font-bold text-[var(--color-text-subtle)]">Username</label>
@@ -115,7 +115,7 @@ function Profile() {
       </div>
       <label className="mt-4 mb-1 block text-xs font-bold text-[var(--color-text-subtle)]">Email</label>
       <input className={`${inputCls} opacity-70`} value={me.email ?? ""} disabled />
-      <p className="mt-1 text-xs text-[var(--color-text-subtlest)]">Managed by Hack Club Auth.</p>
+      <p className="mt-1 text-xs text-[var(--color-text-subtlest)]">{me.hackClub ? "Managed by Hack Club Auth." : "This is the address your login links go to."}</p>
       {me.trelloId && <p className="mt-4 text-sm text-[var(--color-text-subtle)]">✓ Linked to your Trello account (imported history is yours).</p>}
       <div className="mt-6 flex items-center gap-3">
         <Button
